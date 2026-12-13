@@ -19,7 +19,13 @@ async function initAuthScreen() {
       return;
     }
     loadingEl.classList.add("hidden");
-    if (data.setup_required || !data.has_users) {
+    if (data.db_error) {
+      setupPanel.classList.remove("hidden");
+      const msgBox = setupPanel.querySelector(".detail-panel p");
+      if (msgBox) {
+        msgBox.textContent = `Database status: ${data.db_error}`;
+      }
+    } else if (data.setup_required || !data.has_users) {
       setupPanel.classList.remove("hidden");
     } else {
       signinPanel.classList.remove("hidden");

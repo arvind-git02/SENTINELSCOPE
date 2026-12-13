@@ -7,10 +7,13 @@ export default async function handler(req: Request): Promise<Response> {
     return jsonResponse({ error: "Method not allowed." }, 405);
   }
   let hasUsers = false;
+  let dbError = "";
   try {
     hasUsers = await hasAnyUsers();
-  } catch {
+  } catch (err) {
     hasUsers = false;
+    dbError = err instanceof Error ? err.message : "Database connection failed";
+    console.error("Auth status DB error:", err);
   }
   const sess = verifySessionCookie(req);
   return jsonResponse({
@@ -20,6 +23,7 @@ export default async function handler(req: Request): Promise<Response> {
     authenticated: Boolean(sess),
     username: sess?.username || "",
     role: sess?.role || "",
+    ...(dbError ? { db_error: dbError } : {}),
   });
 }
 

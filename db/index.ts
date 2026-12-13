@@ -22,99 +22,95 @@ export function getDb(): AnyDb {
   return cachedDb;
 }
 
+const DDL_STATEMENTS = [
+  `CREATE TABLE IF NOT EXISTS scans (
+    scan_id TEXT PRIMARY KEY,
+    target TEXT NOT NULL,
+    profile TEXT NOT NULL,
+    status TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    completed_at TEXT,
+    duration_seconds DOUBLE PRECISION,
+    engine TEXT NOT NULL,
+    authorization_confirmed BOOLEAN NOT NULL DEFAULT FALSE,
+    authorized_owner TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    agent_id TEXT NOT NULL DEFAULT '',
+    created_by TEXT NOT NULL DEFAULT '',
+    progress INTEGER NOT NULL DEFAULT 0,
+    current_stage TEXT NOT NULL DEFAULT 'queued',
+    error TEXT,
+    summary_json JSONB NOT NULL,
+    activity_log_json JSONB NOT NULL DEFAULT '[]'::jsonb,
+    check_matrix_json JSONB NOT NULL DEFAULT '[]'::jsonb
+  )`,
+  `CREATE TABLE IF NOT EXISTS devices (
+    id SERIAL PRIMARY KEY,
+    scan_id TEXT NOT NULL REFERENCES scans(scan_id) ON DELETE CASCADE,
+    ip TEXT NOT NULL,
+    hostname TEXT NOT NULL DEFAULT '',
+    mac TEXT NOT NULL DEFAULT '',
+    vendor TEXT NOT NULL DEFAULT '',
+    os_guess TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'reachable',
+    discovery_method TEXT NOT NULL DEFAULT '',
+    latency_ms DOUBLE PRECISION,
+    host_risk_score INTEGER NOT NULL DEFAULT 0,
+    host_posture TEXT NOT NULL DEFAULT 'Minimal Exposure',
+    ports_json JSONB NOT NULL DEFAULT '[]'::jsonb,
+    port_state_counts_json JSONB NOT NULL DEFAULT '{}'::jsonb
+  )`,
+  `CREATE TABLE IF NOT EXISTS findings (
+    id SERIAL PRIMARY KEY,
+    scan_id TEXT NOT NULL REFERENCES scans(scan_id) ON DELETE CASCADE,
+    finding_id TEXT NOT NULL,
+    rule_id TEXT NOT NULL,
+    title TEXT NOT NULL,
+    severity TEXT NOT NULL,
+    category TEXT NOT NULL,
+    host_ip TEXT NOT NULL,
+    port INTEGER,
+    protocol TEXT NOT NULL,
+    service TEXT NOT NULL,
+    description TEXT NOT NULL,
+    evidence TEXT NOT NULL,
+    remediation TEXT NOT NULL,
+    context_note TEXT NOT NULL DEFAULT ''
+  )`,
+  `CREATE TABLE IF NOT EXISTS app_settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS users (
+    user_id TEXT PRIMARY KEY,
+    username TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
+    role TEXT NOT NULL DEFAULT 'analyst',
+    created_at TEXT NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS agents (
+    agent_id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    token_hash TEXT NOT NULL,
+    os_info TEXT NOT NULL DEFAULT '',
+    local_ip TEXT NOT NULL DEFAULT '',
+    local_cidr TEXT NOT NULL DEFAULT '',
+    nmap_available BOOLEAN NOT NULL DEFAULT FALSE,
+    last_seen_at TEXT,
+    created_at TEXT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_devices_scan_id ON devices(scan_id)`,
+  `CREATE INDEX IF NOT EXISTS idx_findings_scan_id ON findings(scan_id)`,
+];
+
 export async function ensureDbReady(): Promise<AnyDb> {
   const db = getDb();
   if (!initPromise) {
     initPromise = (async () => {
-      // Idempotent DDL so local `netlify dev` (PGlite) and cloud cold starts have tables ready
-      await db.execute(
-        sql.raw(`
-          CREATE TABLE IF NOT EXISTS scans (
-            scan_id TEXT PRIMARY KEY,
-            target TEXT NOT NULL,
-            profile TEXT NOT NULL,
-            status TEXT NOT NULL,
-            created_at TEXT NOT NULL,
-            completed_at TEXT,
-            duration_seconds DOUBLE PRECISION,
-            engine TEXT NOT NULL,
-            authorization_confirmed BOOLEAN NOT NULL DEFAULT FALSE,
-            authorized_owner TEXT NOT NULL DEFAULT '',
-            notes TEXT NOT NULL DEFAULT '',
-            agent_id TEXT NOT NULL DEFAULT '',
-            created_by TEXT NOT NULL DEFAULT '',
-            progress INTEGER NOT NULL DEFAULT 0,
-            current_stage TEXT NOT NULL DEFAULT 'queued',
-            error TEXT,
-            summary_json JSONB NOT NULL,
-            activity_log_json JSONB NOT NULL DEFAULT '[]'::jsonb,
-            check_matrix_json JSONB NOT NULL DEFAULT '[]'::jsonb
-          );
-
-          CREATE TABLE IF NOT EXISTS devices (
-            id SERIAL PRIMARY KEY,
-            scan_id TEXT NOT NULL REFERENCES scans(scan_id) ON DELETE CASCADE,
-            ip TEXT NOT NULL,
-            hostname TEXT NOT NULL DEFAULT '',
-            mac TEXT NOT NULL DEFAULT '',
-            vendor TEXT NOT NULL DEFAULT '',
-            os_guess TEXT NOT NULL DEFAULT '',
-            status TEXT NOT NULL DEFAULT 'reachable',
-            discovery_method TEXT NOT NULL DEFAULT '',
-            latency_ms DOUBLE PRECISION,
-            host_risk_score INTEGER NOT NULL DEFAULT 0,
-            host_posture TEXT NOT NULL DEFAULT 'Minimal Exposure',
-            ports_json JSONB NOT NULL DEFAULT '[]'::jsonb,
-            port_state_counts_json JSONB NOT NULL DEFAULT '{}'::jsonb
-          );
-
-          CREATE TABLE IF NOT EXISTS findings (
-            id SERIAL PRIMARY KEY,
-            scan_id TEXT NOT NULL REFERENCES scans(scan_id) ON DELETE CASCADE,
-            finding_id TEXT NOT NULL,
-            rule_id TEXT NOT NULL,
-            title TEXT NOT NULL,
-            severity TEXT NOT NULL,
-            category TEXT NOT NULL,
-            host_ip TEXT NOT NULL,
-            port INTEGER,
-            protocol TEXT NOT NULL,
-            service TEXT NOT NULL,
-            description TEXT NOT NULL,
-            evidence TEXT NOT NULL,
-            remediation TEXT NOT NULL,
-            context_note TEXT NOT NULL DEFAULT ''
-          );
-
-          CREATE TABLE IF NOT EXISTS app_settings (
-            key TEXT PRIMARY KEY,
-            value TEXT NOT NULL
-          );
-
-          CREATE TABLE IF NOT EXISTS users (
-            user_id TEXT PRIMARY KEY,
-            username TEXT NOT NULL UNIQUE,
-            password_hash TEXT NOT NULL,
-            role TEXT NOT NULL DEFAULT 'analyst',
-            created_at TEXT NOT NULL
-          );
-
-          CREATE TABLE IF NOT EXISTS agents (
-            agent_id TEXT PRIMARY KEY,
-            name TEXT NOT NULL,
-            token_hash TEXT NOT NULL,
-            os_info TEXT NOT NULL DEFAULT '',
-            local_ip TEXT NOT NULL DEFAULT '',
-            local_cidr TEXT NOT NULL DEFAULT '',
-            nmap_available BOOLEAN NOT NULL DEFAULT FALSE,
-            last_seen_at TEXT,
-            created_at TEXT NOT NULL
-          );
-
-          CREATE INDEX IF NOT EXISTS idx_devices_scan_id ON devices(scan_id);
-          CREATE INDEX IF NOT EXISTS idx_findings_scan_id ON findings(scan_id);
-        `)
-      );
+      // Execute one DDL statement at a time (required by Neon HTTP serverless driver)
+      for (const stmt of DDL_STATEMENTS) {
+        await db.execute(sql.raw(stmt));
+      }
 
       // Bootstrap initial Admin user from environment variables if database has no users
       const existingUsers = await (db as NodePgDatabase<typeof schema>)
@@ -125,7 +121,7 @@ export async function ensureDbReady(): Promise<AnyDb> {
       if (existingUsers.length === 0) {
         const envAdmin = (process.env.SENTINELSCOPE_ADMIN_USER || "").trim().toLowerCase();
         const envPw = process.env.SENTINELSCOPE_ADMIN_PASSWORD || "";
-        if (envAdmin && envPw.length >= 4) {
+        if (envAdmin && envPw) {
           const pwHash = await bcrypt.hash(envPw, 10);
           await (db as NodePgDatabase<typeof schema>)
             .insert(schema.users)

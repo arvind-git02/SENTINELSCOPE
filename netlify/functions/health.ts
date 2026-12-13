@@ -8,11 +8,14 @@ export default async function handler(req: Request): Promise<Response> {
     return jsonResponse({ error: "Method not allowed." }, 405);
   }
   let dbOk = true;
+  let dbError = "";
   try {
     const db = await ensureDbReady();
     await db.execute(sql`SELECT 1`);
-  } catch {
+  } catch (err) {
     dbOk = false;
+    dbError = err instanceof Error ? err.message : "Database error";
+    console.error("Health check DB error:", err);
   }
   return jsonResponse(
     {
@@ -20,6 +23,7 @@ export default async function handler(req: Request): Promise<Response> {
       service: "sentinelscope-netlify",
       mode: "cloud",
       database: dbOk ? "ok" : "error",
+      ...(dbError ? { error: dbError } : {}),
     },
     dbOk ? 200 : 503
   );
