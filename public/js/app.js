@@ -172,10 +172,11 @@ function showFormError(msg) {
 }
 
 async function fetchJson(url, options = {}) {
-  const savedToken = sessionStorage.getItem("ss_session_token") || "";
+  const savedToken = localStorage.getItem("ss_session_token") || sessionStorage.getItem("ss_session_token") || "";
   const mergedHeaders = { ...(options.headers || {}) };
-  if (savedToken && !mergedHeaders.Authorization) {
-    mergedHeaders.Authorization = `Bearer ${savedToken}`;
+  if (savedToken) {
+    if (!mergedHeaders.Authorization) mergedHeaders.Authorization = `Bearer ${savedToken}`;
+    mergedHeaders["X-Sentinel-Session"] = savedToken;
   }
   const resp = await fetch(url, {
     ...options,
@@ -184,8 +185,10 @@ async function fetchJson(url, options = {}) {
   });
   const data = await resp.json().catch(() => ({}));
   if (resp.status === 401 && data.auth_required) {
+    localStorage.removeItem("ss_session_token");
     sessionStorage.removeItem("ss_session_token");
-    window.location.href = "/login";
+    const reason = data.reason ? `?why=${encodeURIComponent(`${url}:${data.reason}`)}` : "";
+    window.location.href = `/login${reason}`;
     throw new Error("Authentication required.");
   }
   if (!resp.ok) {
@@ -242,8 +245,9 @@ async function loadCloudBootstrap() {
   try {
     const authInfo = await fetchJson("/api/auth/status");
     if (!authInfo.authenticated) {
+      localStorage.removeItem("ss_session_token");
       sessionStorage.removeItem("ss_session_token");
-      window.location.replace("/login");
+      window.location.replace("/login?why=status_unauthenticated");
       return;
     }
     state.authInfo = authInfo;
@@ -1443,6 +1447,7 @@ if (el.mobileMenuBtn && el.navRail) {
 
 if (el.logoutBtn) {
   el.logoutBtn.addEventListener("click", async () => {
+    localStorage.removeItem("ss_session_token");
     sessionStorage.removeItem("ss_session_token");
     await fetchJson("/api/auth/logout", { method: "POST" }).catch(() => ({}));
     window.location.href = "/login";

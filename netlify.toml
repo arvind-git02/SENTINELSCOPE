@@ -21,6 +21,21 @@
     Permissions-Policy = "geolocation=(), camera=(), microphone=()"
     Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:;"
 
+[[headers]]
+  for = "/js/*"
+  [headers.values]
+    Cache-Control = "no-store, must-revalidate"
+
+[[headers]]
+  for = "/*.html"
+  [headers.values]
+    Cache-Control = "no-store, must-revalidate"
+
+[[headers]]
+  for = "/"
+  [headers.values]
+    Cache-Control = "no-store, must-revalidate"
+
 [[redirects]]
   from = "/favicon.ico"
   to = "/img/icon.svg"

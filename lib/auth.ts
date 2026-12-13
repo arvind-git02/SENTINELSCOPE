@@ -97,9 +97,9 @@ function parseCookies(cookieHeader: string | null): Record<string, string> {
   return out;
 }
 
-async function verifyRawToken(raw: string): Promise<SessionPayload | null> {
+async function verifyRawToken(raw: string): Promise<{ payload: SessionPayload | null; reason: string }> {
   const dotIdx = raw.indexOf(".");
-  if (dotIdx <= 0) return null;
+  if (dotIdx <= 0) return { payload: null, reason: "malformed_token" };
   const payloadB64 = raw.slice(0, dotIdx);
   const sig = raw.slice(dotIdx + 1);
   const expected = await signToken(payloadB64);
@@ -107,39 +107,58 @@ async function verifyRawToken(raw: string): Promise<SessionPayload | null> {
   const a = Buffer.from(sig, "utf-8");
   const b = Buffer.from(expected, "utf-8");
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
-    return null;
+    return { payload: null, reason: "bad_signature" };
   }
   try {
     const parsed = JSON.parse(Buffer.from(payloadB64, "base64url").toString("utf-8")) as SessionPayload;
-    if (!parsed.username || !parsed.role || typeof parsed.exp !== "number") return null;
-    if (parsed.exp < Math.floor(Date.now() / 1000)) return null;
-    return parsed;
+    if (!parsed.username || !parsed.role || typeof parsed.exp !== "number") {
+      return { payload: null, reason: "invalid_payload" };
+    }
+    if (parsed.exp < Math.floor(Date.now() / 1000)) {
+      return { payload: null, reason: "expired" };
+    }
+    return { payload: parsed, reason: "ok" };
   } catch {
-    return null;
+    return { payload: null, reason: "parse_error" };
   }
 }
 
-export async function verifySessionCookie(req: Request): Promise<SessionPayload | null> {
+export async function verifySessionWithReason(
+  req: Request
+): Promise<{ session: SessionPayload | null; reason: string }> {
+  const customHdr = (req.headers.get("x-sentinel-session") || "").trim();
+  if (customHdr) {
+    const res = await verifyRawToken(customHdr);
+    if (res.payload) return { session: res.payload, reason: "ok" };
+    return { session: null, reason: `hdr_${res.reason}` };
+  }
   const authHdr = req.headers.get("authorization") || "";
   if (authHdr.startsWith("Bearer ")) {
     const bearer = authHdr.slice("Bearer ".length).trim();
-    const fromBearer = await verifyRawToken(bearer);
-    if (fromBearer) return fromBearer;
+    const res = await verifyRawToken(bearer);
+    if (res.payload) return { session: res.payload, reason: "ok" };
+    return { session: null, reason: `bearer_${res.reason}` };
   }
   const cookies = parseCookies(req.headers.get("cookie"));
   const raw = cookies[SESSION_COOKIE_NAME];
-  if (!raw) return null;
-  return verifyRawToken(raw);
+  if (!raw) return { session: null, reason: "missing_token" };
+  const res = await verifyRawToken(raw);
+  return { session: res.payload, reason: res.payload ? "ok" : `cookie_${res.reason}` };
+}
+
+export async function verifySessionCookie(req: Request): Promise<SessionPayload | null> {
+  const res = await verifySessionWithReason(req);
+  return res.session;
 }
 
 export async function requireSession(
   req: Request
 ): Promise<{ session: SessionPayload; error?: never } | { session?: never; error: Response }> {
   await ensureDbReady();
-  const sess = await verifySessionCookie(req);
+  const { session: sess, reason } = await verifySessionWithReason(req);
   if (!sess) {
     return {
-      error: jsonResponse({ error: "Authentication required.", auth_required: true }, 401),
+      error: jsonResponse({ error: "Authentication required.", auth_required: true, reason }, 401),
     };
   }
   return { session: sess };

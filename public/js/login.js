@@ -12,14 +12,20 @@ const submitBtn = document.getElementById("login-submit-btn");
 
 async function initAuthScreen() {
   try {
-    const savedToken = sessionStorage.getItem("ss_session_token") || "";
-    const headers = savedToken ? { Authorization: `Bearer ${savedToken}` } : {};
+    const why = new URLSearchParams(window.location.search).get("why");
+    if (why && errBox) {
+      errBox.textContent = `Session ended (${why}). Please sign in again.`;
+      errBox.classList.remove("hidden");
+    }
+    const savedToken = localStorage.getItem("ss_session_token") || sessionStorage.getItem("ss_session_token") || "";
+    const headers = savedToken ? { Authorization: `Bearer ${savedToken}`, "X-Sentinel-Session": savedToken } : {};
     const resp = await fetch("/api/auth/status", { credentials: "same-origin", headers });
     const data = await resp.json();
     if (data.authenticated) {
       window.location.href = "/";
       return;
     }
+    localStorage.removeItem("ss_session_token");
     sessionStorage.removeItem("ss_session_token");
     loadingEl.classList.add("hidden");
     if (data.db_error) {
@@ -71,6 +77,7 @@ if (form) {
         throw new Error(data.error || "Sign in failed.");
       }
       if (data.session_token) {
+        localStorage.setItem("ss_session_token", data.session_token);
         sessionStorage.setItem("ss_session_token", data.session_token);
       }
       window.location.href = "/";
