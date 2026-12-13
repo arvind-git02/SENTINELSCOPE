@@ -1650,6 +1650,8 @@ el.cancelScanBtn.addEventListener("click", async () => {
   if (!state.activeScanId) return;
   try {
     await fetchJson(`/api/scans/${encodeURIComponent(state.activeScanId)}/cancel`, { method: "POST" });
+    await selectScan(state.activeScanId);
+    await loadHistory();
   } catch (err) {
     showFormError(err.message);
   }

@@ -116,10 +116,19 @@ class LanAgentWorker:
                 )
 
         def push_update(payload: dict[str, Any]) -> None:
-            try:
-                self._post_json(f"/api/agent/jobs/{scan_id}/update", payload, timeout=20.0)
-            except (OSError, urllib.error.URLError) as exc:
-                print(f"[AGENT] Sync warning for {scan_id}: {exc}")
+            for attempt in range(2):
+                try:
+                    res = self._post_json(f"/api/agent/jobs/{scan_id}/update", payload, timeout=20.0)
+                    pct = payload.get("progress")
+                    st = res.get("status") or payload.get("status") or "running"
+                    if pct is not None or payload.get("status"):
+                        print(f"[AGENT] Synced {scan_id}: {pct if pct is not None else '-'}% ({st})", flush=True)
+                    return
+                except Exception as exc:
+                    if attempt == 0:
+                        time.sleep(1.0)
+                        continue
+                    print(f"[AGENT] Sync warning for {scan_id}: {exc}", flush=True)
 
         # Background heartbeat watcher during active job so remote cancel is honored quickly
         job_done = threading.Event()

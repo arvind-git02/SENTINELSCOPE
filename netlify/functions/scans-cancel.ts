@@ -12,13 +12,13 @@ export default async function handler(req: Request, context: Context): Promise<R
 
   const scanId = decodeURIComponent(String(context.params.scanId || "")).trim();
   const rec = await getScan(scanId);
-  if (!rec || !["running", "queued"].includes(rec.status)) {
+  if (!rec || !["running", "queued", "cancelling"].includes(rec.status)) {
     return errorResponse("Scan is not currently running or not found.", 404);
   }
 
-  if (rec.status === "queued") {
+  if (rec.status === "queued" || rec.status === "cancelling") {
     rec.status = "cancelled";
-    rec.current_stage = "Queued job cancelled before agent execution.";
+    rec.current_stage = "Cancelled by operator.";
     rec.completed_at = new Date().toISOString();
   } else {
     rec.status = "cancelling";
