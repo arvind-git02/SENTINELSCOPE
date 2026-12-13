@@ -777,19 +777,29 @@ async function selectScan(scanId) {
 
 function startPolling(scanId) {
   stopPolling();
+  let errorCount = 0;
+  let inFlight = false;
   state.pollTimer = setInterval(async () => {
+    if (inFlight) return;
+    inFlight = true;
     try {
       const data = await fetchJson(`/api/scans/${encodeURIComponent(scanId)}`);
+      errorCount = 0;
       renderScan(data.scan);
       if (!["running", "queued", "cancelling"].includes(data.scan.status)) {
         stopPolling();
         await loadHistory();
       }
     } catch (err) {
+      errorCount += 1;
       console.error("Polling error:", err);
-      stopPolling();
+      if (errorCount >= 8) {
+        stopPolling();
+      }
+    } finally {
+      inFlight = false;
     }
-  }, 900);
+  }, 1500);
 }
 
 function stopPolling() {
