@@ -424,6 +424,58 @@ pre,
   color: var(--text-muted);
 }
 
+.panel-subtitle {
+  margin: 3px 0 0;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.scan-form-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.form-section {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+
+.form-section .form-group:last-child {
+  margin-bottom: 0;
+}
+
+.form-section-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  margin-bottom: 10px;
+}
+
+.option-tile {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  transition: border-color 0.15s ease;
+}
+
+.option-tile:hover {
+  border-color: var(--border-strong);
+}
+
+.scan-actions-row {
+  margin-top: 2px;
+}
+
+.scan-config-panel .auth-gate {
+  margin-bottom: 0;
+}
+
 /* Preset Cards (Clickable) */
 .preset-grid {
   display: grid;
@@ -1516,6 +1568,70 @@ select:focus {
 
 .vt-result-box {
   margin-top: 8px;
+}
+
+.intel-status-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+@media (max-width: 640px) {
+  .intel-status-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.intel-status-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 13px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.intel-status-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.intel-status-top .pill {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.intel-status-kicker {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+.intel-status-value {
+  font-family: "Manrope", "Inter", sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  word-break: break-word;
+}
+
+.intel-status-desc {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-2);
+}
+
+.intel-model-form {
+  border-top: 1px solid var(--border);
+  padding-top: 15px;
 }
 
 .vt-summary-card {

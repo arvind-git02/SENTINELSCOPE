@@ -234,80 +234,79 @@
       <!-- VIEW 2: SCAN & LIVE CONSOLE -->
       <section id="view-scan" class="view-pane">
         <div class="scan-workspace-grid">
-          <div class="panel">
+          <div class="panel scan-config-panel">
             <div class="panel-head">
-              <h2>Configure Authorized Assessment</h2>
+              <div>
+                <h2>Configure Authorized Assessment</h2>
+                <p class="panel-subtitle">Select an online Windows LAN Agent and private network scope.</p>
+              </div>
               <span class="pill pill-accent">Authorized Scope Only</span>
             </div>
 
-            <form id="scan-form" novalidate>
-              <div class="form-group">
-                <label for="scanner-node-select">Scanner Execution Node</label>
-                <select id="scanner-node-select">
-                  <option value="">Select an enrolled Windows LAN Agent...</option>
-                </select>
-                <small id="scanner-node-help" class="field-help">Cloud mode queues scans for your enrolled Windows LAN Agent (scanning runs locally on your LAN).</small>
-              </div>
-
-              <div class="form-group">
-                <label for="target-input">Target Network or Host</label>
-                <input
-                  id="target-input"
-                  type="text"
-                  placeholder="e.g. 127.0.0.1, 192.168.1.1-25, or 192.168.1.0/24"
-                  autocomplete="off"
-                  required
-                />
-                <div id="target-hints" class="hint-chips"></div>
-                <small class="field-help">Restricted to local/private/loopback IPv4 networks (max 256 hosts per CIDR/range).</small>
-              </div>
-
-              <div class="form-row-2">
+            <form id="scan-form" class="scan-form-layout" novalidate>
+              <div class="form-section">
+                <div class="form-section-label">Execution &amp; Target Scope</div>
                 <div class="form-group">
-                  <label for="profile-select">TCP Port Scan Profile</label>
-                  <select id="profile-select">
-                    <option value="quick">Quick (20 common ports)</option>
-                    <option value="standard">Standard (48 service ports)</option>
-                    <option value="comprehensive">Comprehensive (114 ports)</option>
-                    <option value="extended">Extended Enterprise (220+ ports)</option>
-                    <option value="custom">Custom Ports / Ranges (up to 1,000)</option>
+                  <label for="scanner-node-select">Scanner Execution Node</label>
+                  <select id="scanner-node-select">
+                    <option value="">Select an enrolled Windows LAN Agent...</option>
                   </select>
+                  <small id="scanner-node-help" class="field-help">Cloud mode queues scans for your enrolled Windows LAN Agent (scanning runs locally on your LAN).</small>
                 </div>
 
                 <div class="form-group">
-                  <label for="owner-input">Authorized Owner / Reference</label>
+                  <label for="target-input">Target Network or Host</label>
                   <input
-                    id="owner-input"
+                    id="target-input"
                     type="text"
-                    placeholder="e.g. Home Lab / IT Dept"
-                    maxlength="120"
+                    placeholder="e.g. 127.0.0.1, 192.168.1.1-25, or 192.168.1.0/24"
+                    autocomplete="off"
+                    required
+                  />
+                  <div id="target-hints" class="hint-chips"></div>
+                  <small class="field-help">Restricted to local, private, or loopback IPv4 ranges (max 256 hosts per scan).</small>
+                </div>
+              </div>
+
+              <div class="form-section">
+                <div class="form-section-label">Scan Profile &amp; Options</div>
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="profile-select">TCP Port Scan Profile</label>
+                    <select id="profile-select">
+                      <option value="quick">Quick (20 common ports)</option>
+                      <option value="standard">Standard (48 service ports)</option>
+                      <option value="comprehensive">Comprehensive (114 ports)</option>
+                      <option value="extended">Extended Enterprise (220+ ports)</option>
+                      <option value="custom">Custom Ports / Ranges (up to 1,000)</option>
+                    </select>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="owner-input">Authorized Owner / Reference</label>
+                    <input
+                      id="owner-input"
+                      type="text"
+                      placeholder="e.g. Home Lab / IT Dept"
+                      maxlength="120"
+                    />
+                  </div>
+                </div>
+
+                <div id="custom-ports-group" class="form-group hidden">
+                  <label for="custom-ports-input">Custom TCP Ports / Ranges</label>
+                  <input
+                    id="custom-ports-input"
+                    type="text"
+                    placeholder="e.g. 22, 80, 443, 5050, 8000-8020"
+                    autocomplete="off"
                   />
                 </div>
-              </div>
 
-              <div id="custom-ports-group" class="form-group hidden">
-                <label for="custom-ports-input">Custom TCP Ports / Ranges</label>
-                <input
-                  id="custom-ports-input"
-                  type="text"
-                  placeholder="e.g. 22, 80, 443, 5050, 8000-8020"
-                  autocomplete="off"
-                />
-              </div>
-
-              <div class="form-group">
-                <label for="notes-input">Assessment Notes (Optional)</label>
-                <input
-                  id="notes-input"
-                  type="text"
-                  placeholder="e.g. Quarterly Windows workstation exposure review"
-                  maxlength="400"
-                />
-              </div>
-
-              <div class="form-group checkbox-row">
-                <input id="nmap-checkbox" type="checkbox" />
-                <label for="nmap-checkbox" id="nmap-checkbox-label">Use Nmap integration on LAN Agent (when available)</label>
+                <label class="option-tile checkbox-row" for="nmap-checkbox">
+                  <input id="nmap-checkbox" type="checkbox" />
+                  <span id="nmap-checkbox-label">Use Nmap integration on LAN Agent (when available)</span>
+                </label>
               </div>
 
               <div class="auth-gate">
@@ -322,7 +321,7 @@
 
               <div id="form-error" class="error-box hidden" role="alert"></div>
 
-              <div class="btn-row">
+              <div class="btn-row scan-actions-row">
                 <button id="start-scan-btn" type="submit" class="btn btn-primary">
                   Launch Security Assessment
                 </button>
@@ -640,17 +639,20 @@
         </div>
       </section>
 
-      <!-- VIEW 7: THREAT INTEL (VIRUSTOTAL) & OLLAMA AI SETTINGS -->
+      <!-- VIEW 7: THREAT INTEL (VIRUSTOTAL) & AI SETTINGS -->
       <section id="view-intel" class="view-pane">
         <div class="scan-workspace-grid">
           <!-- VirusTotal Threat Detection -->
           <div class="panel">
             <div class="panel-head">
-              <h2>VirusTotal Threat Detection</h2>
-              <span id="vt-status-pill" class="pill pill-neutral">API Key Not Set</span>
+              <div>
+                <h2>VirusTotal Threat Detection</h2>
+                <p class="panel-subtitle">Automated reputation analysis using preconfigured threat intelligence.</p>
+              </div>
+              <span id="vt-status-pill" class="pill pill-neutral">Checking Feeds...</span>
             </div>
             <p class="scope-note">
-              Check SHA-256/MD5 file hashes, external domains, URLs, or public IPs against VirusTotal v3.
+              Check SHA-256/SHA-1/MD5 file hashes, external domains, URLs, or public IPs automatically.
               Local files are hashed directly in your browser (private files are never uploaded).
             </p>
 
@@ -662,7 +664,7 @@
                 autocomplete="off"
                 required
               />
-              <button id="vt-lookup-btn" type="submit" class="btn btn-primary">Check VirusTotal</button>
+              <button id="vt-lookup-btn" type="submit" class="btn btn-primary">Check Threat Intel</button>
             </form>
 
             <div class="btn-row wrap-row vt-actions-row">
@@ -677,45 +679,59 @@
 
             <div id="vt-error" class="error-box hidden"></div>
             <div id="vt-result-box" class="vt-result-box">
-              <div class="empty-muted">Enter an indicator or hash a local file above to inspect VirusTotal detection results.</div>
+              <div class="empty-muted">Enter a hash, domain, URL, or public IP above to view live detection results.</div>
             </div>
           </div>
 
-          <!-- Integrations Configuration -->
-          <div class="panel">
+          <!-- Integrations Overview & AI Configuration -->
+          <div class="panel intel-config-panel">
             <div class="panel-head">
-              <h2>Netlify AI Gateway &amp; Threat Intel Settings</h2>
+              <div>
+                <h2>AI Assistant &amp; Threat Intelligence</h2>
+                <p class="panel-subtitle">Automatic backend threat detection and AI guidance configuration.</p>
+              </div>
               <span id="ollama-status-pill" class="pill pill-neutral">Checking AI Gateway...</span>
             </div>
-            <p class="scope-note">
-              Powered by Netlify AI Gateway for plain-English security guidance and keyless + optional VirusTotal v3 detection.
-            </p>
 
-            <form id="integrations-settings-form" novalidate>
+            <div class="intel-status-grid">
+              <div class="intel-status-card">
+                <div class="intel-status-top">
+                  <span class="intel-status-kicker">Threat Feeds</span>
+                  <span id="vt-mode-pill" class="pill pill-accent">Automatic</span>
+                </div>
+                <div id="vt-engine-mode-title" class="intel-status-value">VirusTotal v3 &amp; Public Intel</div>
+                <p id="vt-engine-mode-desc" class="intel-status-desc">
+                  Runs automatically in the background using the configured server credentials.
+                </p>
+              </div>
+
+              <div class="intel-status-card">
+                <div class="intel-status-top">
+                  <span class="intel-status-kicker">Security Assistant</span>
+                  <span id="ai-provider-pill" class="pill pill-neutral">Gateway</span>
+                </div>
+                <div id="ai-active-model-title" class="intel-status-value">gpt-4o-mini</div>
+                <p id="ai-provider-desc" class="intel-status-desc">
+                  Powers the floating assistant with scan context and plain-English fix steps.
+                </p>
+              </div>
+            </div>
+
+            <form id="integrations-settings-form" class="intel-model-form" novalidate>
               <div class="form-group">
                 <label for="ollama-model-select">AI Gateway Model</label>
                 <select id="ollama-model-select">
                   <option value="gpt-4o-mini">gpt-4o-mini (Fast Cloud Guidance)</option>
                   <option value="gpt-4o">gpt-4o (Deep Analysis)</option>
                 </select>
-                <small id="ollama-help-text" class="field-help">Netlify AI Gateway injects runtime credentials automatically on deploy.</small>
-              </div>
-
-              <div class="form-group">
-                <label for="vt-api-key-input">VirusTotal API Key (x-apikey, optional override)</label>
-                <div class="password-wrap">
-                  <input id="vt-api-key-input" type="password" autocomplete="off" placeholder="Uses VIRUSTOTAL_API_KEY env var if set" />
-                  <button type="button" class="pw-toggle-btn" data-toggle-target="vt-api-key-input">Show</button>
-                </div>
-                <small id="vt-key-help" class="field-help">Read from VIRUSTOTAL_API_KEY env var or encrypted/stored app_settings; never exposed back to the browser.</small>
+                <small id="ollama-help-text" class="field-help">Select the default cloud model used for interactive assessment explanations.</small>
               </div>
 
               <div id="integrations-msg" class="hidden"></div>
 
               <div class="btn-row wrap-row">
-                <button type="submit" class="btn btn-primary">Save Settings</button>
+                <button type="submit" class="btn btn-primary">Save Model Preference</button>
                 <button id="refresh-integrations-btn" type="button" class="btn btn-secondary">Refresh Status</button>
-                <button id="clear-vt-key-btn" type="button" class="btn btn-outline hidden">Clear Saved Key</button>
               </div>
             </form>
           </div>

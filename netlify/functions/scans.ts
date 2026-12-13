@@ -28,13 +28,11 @@ export default async function handler(req: Request): Promise<Response> {
       const rawTarget = body.target ?? "";
       const rawProfile = body.profile ?? "quick";
       const rawCustomPorts = body.custom_ports ?? "";
-      const rawNotes = body.notes ?? "";
       if (
         typeof rawOwner !== "string" ||
         typeof rawTarget !== "string" ||
         typeof rawProfile !== "string" ||
-        typeof rawCustomPorts !== "string" ||
-        typeof rawNotes !== "string"
+        typeof rawCustomPorts !== "string"
       ) {
         throw new ValidationError("Text fields must be valid strings.");
       }
@@ -82,7 +80,6 @@ export default async function handler(req: Request): Promise<Response> {
         engine,
         authorization_confirmed: true,
         authorized_owner: owner,
-        notes: rawNotes.trim().slice(0, 500),
         agent_id: agentId,
         created_by: auth.session.username,
         progress: 1,

@@ -34,7 +34,6 @@ const DDL_STATEMENTS = [
     engine TEXT NOT NULL,
     authorization_confirmed BOOLEAN NOT NULL DEFAULT FALSE,
     authorized_owner TEXT NOT NULL DEFAULT '',
-    notes TEXT NOT NULL DEFAULT '',
     agent_id TEXT NOT NULL DEFAULT '',
     created_by TEXT NOT NULL DEFAULT '',
     progress INTEGER NOT NULL DEFAULT 0,
@@ -190,7 +189,6 @@ export interface ApiScanRecord {
   engine: string;
   authorization_confirmed: boolean;
   authorized_owner: string;
-  notes: string;
   agent_id: string;
   created_by: string;
   progress: number;
@@ -245,7 +243,6 @@ export async function saveScan(scan: ApiScanRecord): Promise<void> {
       engine: scan.engine,
       authorizationConfirmed: scan.authorization_confirmed,
       authorizedOwner: scan.authorized_owner,
-      notes: scan.notes,
       agentId: scan.agent_id,
       createdBy: scan.created_by,
       progress: scan.progress,
@@ -266,7 +263,6 @@ export async function saveScan(scan: ApiScanRecord): Promise<void> {
         engine: scan.engine,
         authorizationConfirmed: scan.authorization_confirmed,
         authorizedOwner: scan.authorized_owner,
-        notes: scan.notes,
         agentId: scan.agent_id,
         createdBy: scan.created_by,
         progress: scan.progress,
@@ -356,7 +352,6 @@ export async function getScan(scanId: string): Promise<ApiScanRecord | null> {
     engine: s.engine,
     authorization_confirmed: s.authorizationConfirmed,
     authorized_owner: s.authorizedOwner,
-    notes: s.notes,
     agent_id: s.agentId,
     created_by: s.createdBy,
     progress: s.progress,

@@ -66,7 +66,6 @@ const el = {
   customPortsGroup: document.getElementById("custom-ports-group"),
   customPortsInput: document.getElementById("custom-ports-input"),
   ownerInput: document.getElementById("owner-input"),
-  notesInput: document.getElementById("notes-input"),
   nmapCheckbox: document.getElementById("nmap-checkbox"),
   nmapCheckboxLabel: document.getElementById("nmap-checkbox-label"),
   authConfirmCheckbox: document.getElementById("auth-confirm-checkbox"),
@@ -126,14 +125,17 @@ const el = {
   vtError: document.getElementById("vt-error"),
   vtResultBox: document.getElementById("vt-result-box"),
   ollamaStatusPill: document.getElementById("ollama-status-pill"),
+  vtModePill: document.getElementById("vt-mode-pill"),
+  vtEngineModeTitle: document.getElementById("vt-engine-mode-title"),
+  vtEngineModeDesc: document.getElementById("vt-engine-mode-desc"),
+  aiProviderPill: document.getElementById("ai-provider-pill"),
+  aiActiveModelTitle: document.getElementById("ai-active-model-title"),
+  aiProviderDesc: document.getElementById("ai-provider-desc"),
   integrationsSettingsForm: document.getElementById("integrations-settings-form"),
   ollamaModelSelect: document.getElementById("ollama-model-select"),
   ollamaHelpText: document.getElementById("ollama-help-text"),
-  vtApiKeyInput: document.getElementById("vt-api-key-input"),
-  vtKeyHelp: document.getElementById("vt-key-help"),
   integrationsMsg: document.getElementById("integrations-msg"),
   refreshIntegrationsBtn: document.getElementById("refresh-integrations-btn"),
-  clearVtKeyBtn: document.getElementById("clear-vt-key-btn"),
   chatFab: document.getElementById("chat-fab"),
   chatDrawer: document.getElementById("chat-drawer"),
   chatCloseBtn: document.getElementById("chat-close-btn"),
@@ -289,30 +291,56 @@ async function loadIntegrationsStatus() {
       el.ollamaModelSelect.value = ai.selected_model;
     }
 
+    const selectedModel = ai.selected_model || modelList[0];
+
     if (ai.available) {
       el.ollamaStatusPill.textContent = "AI Gateway Ready";
       el.ollamaStatusPill.className = "pill pill-success";
-      el.chatModelSub.textContent = `AI Gateway · ${ai.selected_model || modelList[0]}`;
+      el.chatModelSub.textContent = `AI Gateway · ${selectedModel}`;
+      if (el.aiProviderPill) {
+        el.aiProviderPill.textContent = "Cloud Active";
+        el.aiProviderPill.className = "pill pill-success";
+      }
+      if (el.aiActiveModelTitle) el.aiActiveModelTitle.textContent = selectedModel;
+      if (el.aiProviderDesc) {
+        el.aiProviderDesc.textContent = "Netlify AI Gateway is connected for interactive scan guidance.";
+      }
     } else {
       el.ollamaStatusPill.textContent = "Built-in Guide Active";
       el.ollamaStatusPill.className = "pill pill-accent";
       el.chatModelSub.textContent = "Built-in Guide (Link Netlify AI Gateway for LLM)";
+      if (el.aiProviderPill) {
+        el.aiProviderPill.textContent = "Built-in";
+        el.aiProviderPill.className = "pill pill-accent";
+      }
+      if (el.aiActiveModelTitle) el.aiActiveModelTitle.textContent = selectedModel;
+      if (el.aiProviderDesc) {
+        el.aiProviderDesc.textContent = "Using built-in plain-English security guidance with active scan context.";
+      }
     }
 
     if (vt.configured) {
-      el.vtStatusPill.textContent = `VT Key Active (${vt.key_masked})`;
+      el.vtStatusPill.textContent = "VirusTotal v3 Ready";
       el.vtStatusPill.className = "pill pill-success";
-      if (vt.source === "database") {
-        el.clearVtKeyBtn.classList.remove("hidden");
-      } else {
-        el.clearVtKeyBtn.classList.add("hidden");
+      if (el.vtModePill) {
+        el.vtModePill.textContent = "VirusTotal v3";
+        el.vtModePill.className = "pill pill-success";
       }
-      el.vtKeyHelp.textContent = `Active key: ${vt.key_masked} (${vt.source || "env"}). Leave blank to keep existing key.`;
+      if (el.vtEngineModeTitle) el.vtEngineModeTitle.textContent = "Automatic API Active";
+      if (el.vtEngineModeDesc) {
+        el.vtEngineModeDesc.textContent = "Preconfigured VirusTotal v3 integration scans URLs, domains, IPs, and hashes automatically.";
+      }
     } else {
-      el.vtStatusPill.textContent = "Keyless Public Intel Ready (VT Optional)";
+      el.vtStatusPill.textContent = "Public Threat Feeds Ready";
       el.vtStatusPill.className = "pill pill-accent";
-      el.clearVtKeyBtn.classList.add("hidden");
-      el.vtKeyHelp.textContent = "Optional: paste a free VirusTotal v3 key for 70+ AV engines. Public Shodan/DoH/CIRCL intel works without a key.";
+      if (el.vtModePill) {
+        el.vtModePill.textContent = "Public Feeds";
+        el.vtModePill.className = "pill pill-accent";
+      }
+      if (el.vtEngineModeTitle) el.vtEngineModeTitle.textContent = "Shodan, DoH & CIRCL";
+      if (el.vtEngineModeDesc) {
+        el.vtEngineModeDesc.textContent = "Public threat feeds active for domain, IP, hash, and live HTTP header analysis.";
+      }
     }
 
     const activeCount = (ai.available ? 1 : 0) + (vt.configured ? 1 : 0);
@@ -1626,7 +1654,6 @@ el.scanForm.addEventListener("submit", async (ev) => {
     profile: el.profileSelect.value,
     custom_ports: el.customPortsInput.value.trim(),
     authorized_owner: el.ownerInput.value.trim(),
-    notes: el.notesInput.value.trim(),
     use_nmap: el.nmapCheckbox.checked,
     authorization_confirmed: el.authConfirmCheckbox.checked,
   };
@@ -1711,7 +1738,7 @@ if (el.vtLookupForm) {
       el.vtError.classList.remove("hidden");
     } finally {
       el.vtLookupBtn.disabled = false;
-      el.vtLookupBtn.textContent = "Check VirusTotal";
+      el.vtLookupBtn.textContent = "Check Threat Intel";
     }
   });
 }
@@ -1778,18 +1805,14 @@ if (el.integrationsSettingsForm) {
     const payload = {
       ai_model: el.ollamaModelSelect.value,
     };
-    if (el.vtApiKeyInput.value.trim()) {
-      payload.virustotal_api_key = el.vtApiKeyInput.value.trim();
-    }
     try {
       await fetchJson("/api/integrations/settings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      el.vtApiKeyInput.value = "";
       el.integrationsMsg.className = "success-box";
-      el.integrationsMsg.textContent = "Integration settings saved.";
+      el.integrationsMsg.textContent = "AI model preference saved.";
       await loadIntegrationsStatus();
     } catch (err) {
       el.integrationsMsg.className = "error-box";
@@ -1800,24 +1823,6 @@ if (el.integrationsSettingsForm) {
 
 if (el.refreshIntegrationsBtn) {
   el.refreshIntegrationsBtn.addEventListener("click", () => loadIntegrationsStatus());
-}
-
-if (el.clearVtKeyBtn) {
-  el.clearVtKeyBtn.addEventListener("click", async () => {
-    try {
-      await fetchJson("/api/integrations/settings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ clear_vt: true }),
-      });
-      el.integrationsMsg.className = "success-box";
-      el.integrationsMsg.textContent = "VirusTotal API key cleared.";
-      await loadIntegrationsStatus();
-    } catch (err) {
-      el.integrationsMsg.className = "error-box";
-      el.integrationsMsg.textContent = err.message;
-    }
-  });
 }
 
 function toggleChatDrawer(forceOpen) {

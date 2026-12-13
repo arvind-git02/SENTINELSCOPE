@@ -1,8 +1,7 @@
 import type { Config } from "@netlify/functions";
-import { deleteSetting, getSetting, setSetting } from "../../db";
+import { getSetting, setSetting } from "../../db";
 import { requireAdmin } from "../../lib/auth";
 import { errorResponse, jsonResponse, readJsonBody } from "../../lib/http";
-import { maskApiKey } from "../../lib/threatIntel";
 
 const GATEWAY_MODELS = ["gpt-4o-mini", "gpt-4o", "claude-3-5-sonnet-latest"];
 
@@ -20,20 +19,9 @@ export default async function handler(req: Request): Promise<Response> {
     await setSetting("ai_model", body.ai_model.trim().slice(0, 120));
   }
 
-  if (body.clear_vt === true) {
-    await deleteSetting("virustotal_api_key");
-  } else if (typeof body.virustotal_api_key === "string" && body.virustotal_api_key.trim()) {
-    const vtKey = body.virustotal_api_key.trim();
-    if (vtKey.length < 16 || vtKey.length > 256) {
-      return errorResponse("VirusTotal API key format looks invalid.", 400);
-    }
-    await setSetting("virustotal_api_key", vtKey);
-  }
-
   const dbVt = await getSetting("virustotal_api_key", "");
   const envVt = (process.env.VIRUSTOTAL_API_KEY || "").trim();
   const activeVt = dbVt || envVt;
-  const vtSource = dbVt ? "database" : envVt ? "env" : "";
   const selectedModel = (await getSetting("ai_model", "")) || "gpt-4o-mini";
 
   return jsonResponse({
@@ -45,8 +33,7 @@ export default async function handler(req: Request): Promise<Response> {
     },
     virustotal: {
       configured: Boolean(activeVt),
-      key_masked: maskApiKey(activeVt),
-      source: vtSource,
+      mode: activeVt ? "virustotal-v3" : "public-feeds",
     },
   });
 }

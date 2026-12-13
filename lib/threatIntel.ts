@@ -243,7 +243,7 @@ export async function lookupKeylessThreatIntel(
       signals.push({
         engine: "CIRCL Hashlookup (NSRL)",
         category: "info",
-        result: "Hash not in known-good NSRL database (set VIRUSTOTAL_API_KEY for 70+ AV vendor verdicts).",
+        result: "Hash not in known-good NSRL database.",
       });
     }
   } else {
@@ -357,7 +357,7 @@ export async function lookupKeylessThreatIntel(
     flagged_engines: signals,
     vt_link: "",
     message:
-      "Keyless Public Intelligence (Shodan InternetDB, Google DoH, CIRCL Hashlookup & Live HTTP check). Configure VIRUSTOTAL_API_KEY for 70+ AV engine verdicts.",
+      "Public Threat Intelligence (Shodan InternetDB, Google DoH, CIRCL Hashlookup & Live HTTP check).",
     cached: false,
   };
 }

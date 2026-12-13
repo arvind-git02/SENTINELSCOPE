@@ -2,7 +2,6 @@ import type { Config } from "@netlify/functions";
 import { getSetting } from "../../db";
 import { requireSession } from "../../lib/auth";
 import { errorResponse, jsonResponse } from "../../lib/http";
-import { maskApiKey } from "../../lib/threatIntel";
 
 const GATEWAY_MODELS = ["gpt-4o-mini", "gpt-4o", "claude-3-5-sonnet-latest"];
 
@@ -16,7 +15,6 @@ export default async function handler(req: Request): Promise<Response> {
   const dbVt = await getSetting("virustotal_api_key", "");
   const envVt = (process.env.VIRUSTOTAL_API_KEY || "").trim();
   const activeVt = dbVt || envVt;
-  const vtSource = dbVt ? "database" : envVt ? "env" : "";
 
   const selectedModel = (await getSetting("ai_model", "")) || process.env.SENTINELSCOPE_AI_MODEL || "gpt-4o-mini";
   const aiAvailable = Boolean(process.env.OPENAI_API_KEY);
@@ -30,8 +28,7 @@ export default async function handler(req: Request): Promise<Response> {
     },
     virustotal: {
       configured: Boolean(activeVt),
-      key_masked: maskApiKey(activeVt),
-      source: vtSource,
+      mode: activeVt ? "virustotal-v3" : "public-feeds",
     },
   });
 }

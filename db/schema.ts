@@ -60,7 +60,6 @@ export const scans = pgTable("scans", {
   engine: text("engine").notNull(),
   authorizationConfirmed: boolean("authorization_confirmed").notNull().default(false),
   authorizedOwner: text("authorized_owner").notNull().default(""),
-  notes: text("notes").notNull().default(""),
   agentId: text("agent_id").notNull().default(""),
   createdBy: text("created_by").notNull().default(""),
   progress: integer("progress").notNull().default(0),

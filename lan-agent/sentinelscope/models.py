@@ -101,7 +101,6 @@ class ScanRecord:
     engine: str = "python"
     authorization_confirmed: bool = False
     authorized_owner: str = ""
-    notes: str = ""
     agent_id: str = ""
     created_by: str = ""
     progress: int = 0
@@ -125,7 +124,6 @@ class ScanRecord:
             "engine": self.engine,
             "authorization_confirmed": self.authorization_confirmed,
             "authorized_owner": self.authorized_owner,
-            "notes": self.notes,
             "agent_id": self.agent_id,
             "created_by": self.created_by,
             "progress": self.progress,
