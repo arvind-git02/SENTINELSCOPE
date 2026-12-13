@@ -15,7 +15,7 @@ export default async function handler(req: Request): Promise<Response> {
     dbError = err instanceof Error ? err.message : "Database connection failed";
     console.error("Auth status DB error:", err);
   }
-  const sess = verifySessionCookie(req);
+  const sess = await verifySessionCookie(req);
   return jsonResponse({
     auth_mode: hasUsers ? "users" : "none",
     has_users: hasUsers,

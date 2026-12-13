@@ -9,12 +9,40 @@ const SESSION_COOKIE_NAME = "sentinelscope_session";
 const SESSION_TTL_SEC = 12 * 60 * 60;
 const USERNAME_RE = /^[a-zA-Z0-9_.-]{3,32}$/;
 
-// Ephemeral fallback key only when SENTINELSCOPE_SECRET_KEY is not configured yet
-const EPHEMERAL_SECRET = crypto.randomBytes(32).toString("hex");
+let cachedSigningSecret: string | null = null;
 
-function getSigningSecret(): string {
-  const configured = (process.env.SENTINELSCOPE_SECRET_KEY || "").trim();
-  return configured || EPHEMERAL_SECRET;
+async function getSigningSecret(): Promise<string> {
+  if (cachedSigningSecret) return cachedSigningSecret;
+  const netlifyEnv = (globalThis as { Netlify?: { env?: { get?: (k: string) => string | undefined } } }).Netlify?.env;
+  const fromEnv = (netlifyEnv?.get?.("SENTINELSCOPE_SECRET_KEY") || process.env.SENTINELSCOPE_SECRET_KEY || "").trim();
+  if (fromEnv) {
+    cachedSigningSecret = fromEnv;
+    return cachedSigningSecret;
+  }
+  await ensureDbReady();
+  const db = typedDb();
+  const { appSettings } = await import("../db/schema");
+  const existing = await db
+    .select()
+    .from(appSettings)
+    .where(eq(appSettings.key, "session_signing_secret"))
+    .limit(1);
+  if (existing[0]?.value) {
+    cachedSigningSecret = existing[0].value;
+    return cachedSigningSecret;
+  }
+  const generated = crypto.randomBytes(32).toString("hex");
+  await db
+    .insert(appSettings)
+    .values({ key: "session_signing_secret", value: generated })
+    .onConflictDoNothing();
+  const confirmed = await db
+    .select()
+    .from(appSettings)
+    .where(eq(appSettings.key, "session_signing_secret"))
+    .limit(1);
+  cachedSigningSecret = confirmed[0]?.value || generated;
+  return cachedSigningSecret;
 }
 
 export interface SessionPayload {
@@ -23,30 +51,37 @@ export interface SessionPayload {
   exp: number;
 }
 
-function signToken(payloadB64: string): string {
+async function signToken(payloadB64: string): Promise<string> {
+  const secret = await getSigningSecret();
   return crypto
-    .createHmac("sha256", getSigningSecret())
+    .createHmac("sha256", secret)
     .update(payloadB64)
     .digest("base64url");
 }
 
-export function createSessionCookieHeader(req: Request, username: string, role: string): string {
+export async function createSignedSessionToken(username: string, role: string): Promise<string> {
   const payload: SessionPayload = {
     username,
     role,
     exp: Math.floor(Date.now() / 1000) + SESSION_TTL_SEC,
   };
   const payloadB64 = Buffer.from(JSON.stringify(payload), "utf-8").toString("base64url");
-  const sig = signToken(payloadB64);
+  const sig = await signToken(payloadB64);
+  return `${payloadB64}.${sig}`;
+}
+
+export function buildSessionCookieHeader(req: Request, token: string): string {
   const proto = req.headers.get("x-forwarded-proto") || new URL(req.url).protocol.replace(":", "");
-  const secureFlag = proto === "https" ? "; Secure" : "";
-  return `${SESSION_COOKIE_NAME}=${payloadB64}.${sig}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${SESSION_TTL_SEC}${secureFlag}`;
+  const isHttps = proto === "https";
+  const sameSite = isHttps ? "SameSite=None; Secure" : "SameSite=Lax";
+  return `${SESSION_COOKIE_NAME}=${token}; HttpOnly; ${sameSite}; Path=/; Max-Age=${SESSION_TTL_SEC}`;
 }
 
 export function clearSessionCookieHeader(req: Request): string {
   const proto = req.headers.get("x-forwarded-proto") || new URL(req.url).protocol.replace(":", "");
-  const secureFlag = proto === "https" ? "; Secure" : "";
-  return `${SESSION_COOKIE_NAME}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secureFlag}`;
+  const isHttps = proto === "https";
+  const sameSite = isHttps ? "SameSite=None; Secure" : "SameSite=Lax";
+  return `${SESSION_COOKIE_NAME}=; HttpOnly; ${sameSite}; Path=/; Max-Age=0`;
 }
 
 function parseCookies(cookieHeader: string | null): Record<string, string> {
@@ -62,15 +97,12 @@ function parseCookies(cookieHeader: string | null): Record<string, string> {
   return out;
 }
 
-export function verifySessionCookie(req: Request): SessionPayload | null {
-  const cookies = parseCookies(req.headers.get("cookie"));
-  const raw = cookies[SESSION_COOKIE_NAME];
-  if (!raw) return null;
+async function verifyRawToken(raw: string): Promise<SessionPayload | null> {
   const dotIdx = raw.indexOf(".");
   if (dotIdx <= 0) return null;
   const payloadB64 = raw.slice(0, dotIdx);
   const sig = raw.slice(dotIdx + 1);
-  const expected = signToken(payloadB64);
+  const expected = await signToken(payloadB64);
 
   const a = Buffer.from(sig, "utf-8");
   const b = Buffer.from(expected, "utf-8");
@@ -87,11 +119,24 @@ export function verifySessionCookie(req: Request): SessionPayload | null {
   }
 }
 
+export async function verifySessionCookie(req: Request): Promise<SessionPayload | null> {
+  const authHdr = req.headers.get("authorization") || "";
+  if (authHdr.startsWith("Bearer ")) {
+    const bearer = authHdr.slice("Bearer ".length).trim();
+    const fromBearer = await verifyRawToken(bearer);
+    if (fromBearer) return fromBearer;
+  }
+  const cookies = parseCookies(req.headers.get("cookie"));
+  const raw = cookies[SESSION_COOKIE_NAME];
+  if (!raw) return null;
+  return verifyRawToken(raw);
+}
+
 export async function requireSession(
   req: Request
 ): Promise<{ session: SessionPayload; error?: never } | { session?: never; error: Response }> {
   await ensureDbReady();
-  const sess = verifySessionCookie(req);
+  const sess = await verifySessionCookie(req);
   if (!sess) {
     return {
       error: jsonResponse({ error: "Authentication required.", auth_required: true }, 401),

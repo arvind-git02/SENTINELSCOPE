@@ -3,8 +3,9 @@ import { eq } from "drizzle-orm";
 import { ensureDbReady, typedDb } from "../../db";
 import { users } from "../../db/schema";
 import {
+  buildSessionCookieHeader,
   checkLoginRateLimit,
-  createSessionCookieHeader,
+  createSignedSessionToken,
   hasAnyUsers,
   recordLoginFailure,
   resetLoginRateLimit,
@@ -52,10 +53,16 @@ export default async function handler(req: Request): Promise<Response> {
   }
 
   resetLoginRateLimit(req);
+  const sessionToken = await createSignedSessionToken(user.username, user.role);
   return jsonResponse(
-    { authenticated: true, username: user.username, role: user.role },
+    {
+      authenticated: true,
+      username: user.username,
+      role: user.role,
+      session_token: sessionToken,
+    },
     200,
-    { "Set-Cookie": createSessionCookieHeader(req, user.username, user.role) }
+    { "Set-Cookie": buildSessionCookieHeader(req, sessionToken) }
   );
 }
 

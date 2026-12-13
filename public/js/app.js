@@ -171,10 +171,20 @@ function showFormError(msg) {
   }
 }
 
-async function fetchJson(url, options) {
-  const resp = await fetch(url, options);
+async function fetchJson(url, options = {}) {
+  const savedToken = sessionStorage.getItem("ss_session_token") || "";
+  const mergedHeaders = { ...(options.headers || {}) };
+  if (savedToken && !mergedHeaders.Authorization) {
+    mergedHeaders.Authorization = `Bearer ${savedToken}`;
+  }
+  const resp = await fetch(url, {
+    ...options,
+    credentials: "same-origin",
+    headers: mergedHeaders,
+  });
   const data = await resp.json().catch(() => ({}));
   if (resp.status === 401 && data.auth_required) {
+    sessionStorage.removeItem("ss_session_token");
     window.location.href = "/login";
     throw new Error("Authentication required.");
   }
@@ -232,6 +242,7 @@ async function loadCloudBootstrap() {
   try {
     const authInfo = await fetchJson("/api/auth/status");
     if (!authInfo.authenticated) {
+      sessionStorage.removeItem("ss_session_token");
       window.location.replace("/login");
       return;
     }
@@ -1432,6 +1443,7 @@ if (el.mobileMenuBtn && el.navRail) {
 
 if (el.logoutBtn) {
   el.logoutBtn.addEventListener("click", async () => {
+    sessionStorage.removeItem("ss_session_token");
     await fetchJson("/api/auth/logout", { method: "POST" }).catch(() => ({}));
     window.location.href = "/login";
   });

@@ -12,12 +12,15 @@ const submitBtn = document.getElementById("login-submit-btn");
 
 async function initAuthScreen() {
   try {
-    const resp = await fetch("/api/auth/status", { credentials: "same-origin" });
+    const savedToken = sessionStorage.getItem("ss_session_token") || "";
+    const headers = savedToken ? { Authorization: `Bearer ${savedToken}` } : {};
+    const resp = await fetch("/api/auth/status", { credentials: "same-origin", headers });
     const data = await resp.json();
     if (data.authenticated) {
       window.location.href = "/";
       return;
     }
+    sessionStorage.removeItem("ss_session_token");
     loadingEl.classList.add("hidden");
     if (data.db_error) {
       setupPanel.classList.remove("hidden");
@@ -66,6 +69,9 @@ if (form) {
       const data = await resp.json().catch(() => ({}));
       if (!resp.ok) {
         throw new Error(data.error || "Sign in failed.");
+      }
+      if (data.session_token) {
+        sessionStorage.setItem("ss_session_token", data.session_token);
       }
       window.location.href = "/";
     } catch (err) {
