@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#ffffff" />
+  <title>SENTINELSCOPE — Network Security Auditing</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" href="/img/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <div class="soc-shell">
+    <!-- Left Navigation Rail -->
+    <aside class="nav-rail" aria-label="Primary Navigation">
+      <div class="rail-brand">
+        <div class="brand-emblem" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z"/>
+            <circle cx="12" cy="11" r="3"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-name">SENTINELSCOPE</div>
+          <div class="brand-tag">Network Security Auditor</div>
+        </div>
+      </div>
+
+      <nav class="rail-menu" role="tablist" aria-orientation="vertical">
+        <button type="button" class="nav-item active" data-view="overview" role="tab" aria-selected="true">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/>
+              <rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>
+            </svg>
+          </span>
+          <span class="nav-label">Overview</span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="scan" role="tab" aria-selected="false">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="9"/><path d="M12 12l5-5"/><circle cx="12" cy="12" r="2"/>
+            </svg>
+          </span>
+          <span class="nav-label">Scan &amp; Console</span>
+          <span id="nav-badge-running" class="nav-pill nav-pill-live hidden">LIVE</span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="devices" role="tab" aria-selected="false">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>
+            </svg>
+          </span>
+          <span class="nav-label">Devices &amp; Map</span>
+          <span id="nav-badge-devices" class="nav-pill">0</span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="findings" role="tab" aria-selected="false">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+              <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+            </svg>
+          </span>
+          <span class="nav-label">Findings &amp; Audit</span>
+          <span id="nav-badge-findings" class="nav-pill">0</span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="history" role="tab" aria-selected="false">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/>
+            </svg>
+          </span>
+          <span class="nav-label">History &amp; Diff</span>
+          <span id="nav-badge-history" class="nav-pill">0</span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="remote" role="tab" aria-selected="false">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="9"/><path d="M2 12h20"/><path d="M12 3a14 14 0 0 1 0 18 14 14 0 0 1 0-18z"/>
+            </svg>
+          </span>
+          <span class="nav-label">Cloud &amp; Agents</span>
+          <span id="nav-badge-auth" class="nav-pill">Cloud</span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="intel" role="tab" aria-selected="false">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <path d="M9 12l2 2 4-4"/>
+            </svg>
+          </span>
+          <span class="nav-label">Threat Intel &amp; AI</span>
+          <span id="nav-badge-intel" class="nav-pill">API</span>
+        </button>
+      </nav>
+
+      <div class="rail-footer">
+        <div id="os-badge" class="rail-status">Netlify Cloud · Functions</div>
+        <div id="nmap-badge" class="rail-status">LAN Agents: Checking...</div>
+        <button id="logout-btn" type="button" class="policy-trigger hidden">
+          Sign Out
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Area -->
+    <div class="main-column">
+      <!-- Slim Top Context Bar -->
+      <header class="context-bar">
+        <div class="context-left">
+          <div class="context-title-row">
+            <button id="mobile-menu-btn" type="button" class="btn btn-secondary btn-sm mobile-menu-btn" aria-label="Toggle menu">Menu</button>
+            <h1 id="active-target-title">Network Overview</h1>
+            <span id="active-status-badge" class="badge badge-informational">READY</span>
+          </div>
+          <p id="active-meta" class="context-meta">
+            Launch an authorized assessment or select a saved scan from History.
+          </p>
+        </div>
+
+        <div id="context-actions" class="context-actions hidden">
+          <button id="export-json-btn" type="button" class="btn btn-secondary" disabled>Export JSON</button>
+          <button id="export-html-btn" type="button" class="btn btn-secondary" disabled>Export HTML</button>
+          <button id="preview-html-btn" type="button" class="btn btn-outline" disabled>Open Report</button>
+        </div>
+      </header>
+
+      <!-- Live Progress Strip (Visible only while running) -->
+      <div id="global-progress-strip" class="global-progress hidden">
+        <div class="progress-meta">
+          <span id="global-progress-stage">Running assessment...</span>
+          <span id="global-progress-pct" class="mono">0%</span>
+        </div>
+        <div class="progress-track">
+          <div id="global-progress-fill" class="progress-fill"></div>
+        </div>
+      </div>
+
+      <!-- VIEW 1: COMMAND CENTER (OVERVIEW) -->
+      <section id="view-overview" class="view-pane active">
+        <!-- Quick Launch Presets (shown prominently when idle or anytime for 1-click jump) -->
+        <div id="overview-presets" class="preset-grid">
+          <button type="button" class="preset-card" data-preset="localhost">
+            <div class="preset-title">Audit This Windows PC</div>
+            <div class="preset-desc">Inspect loopback services, open ports, HTTP headers &amp; TLS</div>
+            <div class="preset-tag mono">127.0.0.1 · Standard</div>
+          </button>
+          <button type="button" class="preset-card" data-preset="lan-ip">
+            <div class="preset-title">Audit Local LAN Interface</div>
+            <div class="preset-desc">Check what your PC exposes to the local network</div>
+            <div id="preset-lan-tag" class="preset-tag mono">Local LAN IP · Comprehensive</div>
+          </button>
+          <button type="button" class="preset-card" data-preset="subnet">
+            <div class="preset-title">Discover Subnet Devices</div>
+            <div class="preset-desc">Map active hosts, MAC vendors, OS hints &amp; open services</div>
+            <div id="preset-subnet-tag" class="preset-tag mono">Local /24 Subnet · Quick</div>
+          </button>
+          <button type="button" class="preset-card" data-preset="web-custom">
+            <div class="preset-title">Web &amp; TLS Deep Audit</div>
+            <div class="preset-desc">Check HTTP/HTTPS ports (80, 443, 5050, 8080, 8443)</div>
+            <div class="preset-tag mono">Custom Web Ports</div>
+          </button>
+        </div>
+
+        <!-- Real-Data KPI Row -->
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Reachable Hosts</div>
+            <div id="kpi-devices" class="kpi-value">0</div>
+            <div id="kpi-devices-sub" class="kpi-sub">0 target(s) scanned</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Open TCP Ports</div>
+            <div id="kpi-ports" class="kpi-value">0</div>
+            <div id="kpi-ports-sub" class="kpi-sub">Across reachable hosts</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Security Findings</div>
+            <div id="kpi-findings" class="kpi-value">0</div>
+            <div id="kpi-findings-sub" class="kpi-sub">Evidence-based checks</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Network Risk Score</div>
+            <div class="kpi-score-row">
+              <span id="kpi-risk-score" class="kpi-value">0</span>
+              <span class="kpi-max">/ 100</span>
+            </div>
+            <div id="kpi-posture" class="kpi-sub">Minimal Exposure</div>
+          </div>
+        </div>
+
+        <!-- Visual Charts Row -->
+        <div class="charts-grid">
+          <div class="panel">
+            <div class="panel-head">
+              <h2>Severity Distribution</h2>
+              <span class="panel-hint">Click any severity to filter findings</span>
+            </div>
+            <div class="donut-layout">
+              <svg id="severity-donut" class="donut-svg" viewBox="0 0 180 180" aria-label="Severity distribution chart"></svg>
+              <div id="severity-legend" class="severity-legend"></div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <h2>Findings by Security Category</h2>
+              <span class="panel-hint">Real evidence breakdown</span>
+            </div>
+            <div id="category-bars" class="category-bars">
+              <div class="empty-muted">Run or select an assessment to visualize finding categories.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Priority Remediation Queue -->
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Priority Remediation Queue</h2>
+            <button id="view-all-findings-btn" type="button" class="link-btn">Open Full Findings &rarr;</button>
+          </div>
+          <div id="priority-queue" class="priority-queue">
+            <div class="empty-muted">No findings loaded yet. Launch an assessment above to begin.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: SCAN & LIVE CONSOLE -->
+      <section id="view-scan" class="view-pane">
+        <div class="scan-workspace-grid">
+          <div class="panel">
+            <div class="panel-head">
+              <h2>Configure Authorized Assessment</h2>
+              <span class="pill pill-accent">Authorized Scope Only</span>
+            </div>
+
+            <form id="scan-form" novalidate>
+              <div class="form-group">
+                <label for="scanner-node-select">Scanner Execution Node</label>
+                <select id="scanner-node-select">
+                  <option value="">Select an enrolled Windows LAN Agent...</option>
+                </select>
+                <small id="scanner-node-help" class="field-help">Cloud mode queues scans for your enrolled Windows LAN Agent (scanning runs locally on your LAN).</small>
+              </div>
+
+              <div class="form-group">
+                <label for="target-input">Target Network or Host</label>
+                <input
+                  id="target-input"
+                  type="text"
+                  placeholder="e.g. 127.0.0.1, 192.168.1.1-25, or 192.168.1.0/24"
+                  autocomplete="off"
+                  required
+                />
+                <div id="target-hints" class="hint-chips"></div>
+                <small class="field-help">Restricted to local/private/loopback IPv4 networks (max 256 hosts per CIDR/range).</small>
+              </div>
+
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="profile-select">TCP Port Scan Profile</label>
+                  <select id="profile-select">
+                    <option value="quick">Quick (20 common ports)</option>
+                    <option value="standard">Standard (48 service ports)</option>
+                    <option value="comprehensive">Comprehensive (114 ports)</option>
+                    <option value="extended">Extended Enterprise (220+ ports)</option>
+                    <option value="custom">Custom Ports / Ranges (up to 1,000)</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label for="owner-input">Authorized Owner / Reference</label>
+                  <input
+                    id="owner-input"
+                    type="text"
+                    placeholder="e.g. Home Lab / IT Dept"
+                    maxlength="120"
+                  />
+                </div>
+              </div>
+
+              <div id="custom-ports-group" class="form-group hidden">
+                <label for="custom-ports-input">Custom TCP Ports / Ranges</label>
+                <input
+                  id="custom-ports-input"
+                  type="text"
+                  placeholder="e.g. 22, 80, 443, 5050, 8000-8020"
+                  autocomplete="off"
+                />
+              </div>
+
+              <div class="form-group">
+                <label for="notes-input">Assessment Notes (Optional)</label>
+                <input
+                  id="notes-input"
+                  type="text"
+                  placeholder="e.g. Quarterly Windows workstation exposure review"
+                  maxlength="400"
+                />
+              </div>
+
+              <div class="form-group checkbox-row">
+                <input id="nmap-checkbox" type="checkbox" />
+                <label for="nmap-checkbox" id="nmap-checkbox-label">Use Nmap integration on LAN Agent (when available)</label>
+              </div>
+
+              <div class="auth-gate">
+                <label class="checkbox-row" for="auth-confirm-checkbox">
+                  <input id="auth-confirm-checkbox" type="checkbox" required />
+                  <span>
+                    <strong>Authorization Required:</strong> I confirm I own or have explicit written permission
+                    to audit this target network, and I will stop if authorization is withdrawn.
+                  </span>
+                </label>
+              </div>
+
+              <div id="form-error" class="error-box hidden" role="alert"></div>
+
+              <div class="btn-row">
+                <button id="start-scan-btn" type="submit" class="btn btn-primary">
+                  Launch Security Assessment
+                </button>
+                <button id="cancel-scan-btn" type="button" class="btn btn-danger hidden">
+                  Stop Scan
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <div class="panel console-panel">
+            <div class="panel-head">
+              <h2>Live Pipeline &amp; Telemetry Console</h2>
+              <span id="console-pct" class="mono pill pill-neutral">0%</span>
+            </div>
+
+            <div class="pipeline-stepper">
+              <div class="step-node" data-step="1">1. Discovery</div>
+              <div class="step-node" data-step="2">2. Port Scan</div>
+              <div class="step-node" data-step="3">3. Service / TLS</div>
+              <div class="step-node" data-step="4">4. Risk Engine</div>
+            </div>
+
+            <div class="progress-track console-progress">
+              <div id="progress-fill" class="progress-fill"></div>
+            </div>
+            <div id="progress-stage" class="console-stage">Waiting to launch an assessment...</div>
+
+            <div id="telemetry-log" class="telemetry-log" aria-live="polite">
+              <div class="log-line log-muted">[READY] Telemetry console ready. Configure target and confirm authorization to start.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: DEVICES & TOPOLOGY -->
+      <section id="view-devices" class="view-pane">
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Network Topology Map</h2>
+            <span class="panel-hint">Click any host node to inspect its services below</span>
+          </div>
+          <div id="topology-wrap" class="topology-wrap">
+            <div class="empty-muted">No discovered hosts to map yet.</div>
+          </div>
+        </div>
+
+        <div id="devices-container" class="devices-list">
+          <div class="panel empty-state">No discovered devices to display yet.</div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: FINDINGS & AUDIT MATRIX -->
+      <section id="view-findings" class="view-pane">
+        <div class="panel">
+          <div class="subtab-bar">
+            <button type="button" class="subtab-btn active" data-subtab="list">Security Findings</button>
+            <button type="button" class="subtab-btn" data-subtab="matrix">Audit Check Matrix</button>
+            <button type="button" class="subtab-btn" data-subtab="methodology">Scope &amp; Methodology</button>
+          </div>
+
+          <div id="subtab-list" class="subtab-content active">
+            <div class="filter-toolbar">
+              <input id="finding-search" type="search" placeholder="Search rule ID, host, port, service, evidence, or remediation..." />
+              <select id="finding-sev-select">
+                <option value="all">All Severities</option>
+                <option value="critical">Critical</option>
+                <option value="high">High</option>
+                <option value="medium">Medium</option>
+                <option value="low">Low</option>
+                <option value="informational">Informational</option>
+              </select>
+              <select id="finding-cat-select">
+                <option value="all">All Categories</option>
+              </select>
+            </div>
+            <div id="findings-container" class="findings-list">
+              <div class="empty-state">Run an assessment to review categorized observations, evidence, and remediation steps.</div>
+            </div>
+          </div>
+
+          <div id="subtab-matrix" class="subtab-content">
+            <div id="matrix-summary" class="matrix-summary"></div>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Status</th>
+                    <th>Check</th>
+                    <th>Category</th>
+                    <th>Host / Port</th>
+                    <th>Observed Detail</th>
+                  </tr>
+                </thead>
+                <tbody id="matrix-tbody">
+                  <tr><td colspan="5" class="empty-muted">No audit checks recorded yet.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="subtab-methodology" class="subtab-content">
+            <div class="scope-box">
+              <h3>Authorized-Use &amp; Ethical Policy</h3>
+              <p id="authorized-notice-text" class="scope-note"></p>
+              <h3>Assessment Scope &amp; Limitations</h3>
+              <ul id="scope-list"></ul>
+              <h3>Evidence-Based Risk Classification</h3>
+              <p class="scope-note">
+                Observations are categorized strictly when supported by collected evidence:
+                <strong>Critical</strong> (immediate severe cleartext/unauthenticated control exposure),
+                <strong>High</strong> (high-risk cleartext, database, or remote access exposures),
+                <strong>Medium</strong> (unencrypted protocols or missing core transport/XSS controls),
+                <strong>Low</strong> (hardening/disclosure gaps), and
+                <strong>Informational</strong> (verified controls and service inventory).
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 5: HISTORY & COMPARE -->
+      <section id="view-history" class="view-pane">
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Saved Assessments (Local SQLite History)</h2>
+            <button id="refresh-history-btn" type="button" class="btn btn-secondary">Refresh</button>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Target</th>
+                  <th>Profile</th>
+                  <th>Engine</th>
+                  <th>Hosts</th>
+                  <th>Findings</th>
+                  <th>Risk Score</th>
+                  <th>Status</th>
+                  <th>Created (UTC)</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="history-tbody">
+                <tr><td colspan="9" class="empty-muted">No assessments recorded yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Scan-to-Scan Comparison (Delta Analysis)</h2>
+            <span class="panel-hint">Detect newly opened ports, new exposures, and resolved findings</span>
+          </div>
+          <div class="compare-controls">
+            <div class="form-group">
+              <label for="compare-base-select">Baseline Assessment</label>
+              <select id="compare-base-select"></select>
+            </div>
+            <div class="form-group">
+              <label for="compare-target-select">Target Assessment</label>
+              <select id="compare-target-select"></select>
+            </div>
+            <button id="run-compare-btn" type="button" class="btn btn-primary">Compare</button>
+          </div>
+          <div id="compare-results" class="compare-results">
+            <div class="empty-muted">Select two saved assessments above to compare changes.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 6: CLOUD, LAN AGENTS & USERS -->
+      <section id="view-remote" class="view-pane">
+        <!-- Enrolled LAN Agents -->
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Private LAN Scanning Agents (Outbound Tunnel-Free)</h2>
+            <button id="refresh-agents-btn" type="button" class="btn btn-secondary btn-sm">Refresh Agents</button>
+          </div>
+          <p class="scope-note">
+            Enroll a local Windows agent on your private network. The agent connects <strong>outbound</strong> over HTTPS to this cloud backend — no open router ports required.
+          </p>
+
+          <form id="agent-enroll-form" class="inline-form" novalidate>
+            <input id="agent-name-input" type="text" placeholder="Agent name (e.g. Home-Windows-PC or Lab-Scanner)" maxlength="60" required />
+            <button type="submit" class="btn btn-primary">Enroll LAN Agent</button>
+          </form>
+
+          <div id="agent-enroll-result" class="generated-code-box hidden">
+            <div>
+              <div class="detail-panel-title">Run on your Windows LAN PC (Token shown once)</div>
+              <code id="agent-cli-cmd" class="mono"></code>
+            </div>
+            <button id="copy-agent-cmd-btn" type="button" class="btn btn-secondary btn-sm">Copy</button>
+          </div>
+          <div id="agent-error" class="error-box hidden"></div>
+
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Status</th>
+                  <th>Agent Name / ID</th>
+                  <th>Host OS</th>
+                  <th>LAN Subnet</th>
+                  <th>Nmap</th>
+                  <th>Last Heartbeat</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="agents-tbody">
+                <tr><td colspan="7" class="empty-muted">No LAN agents enrolled yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="scan-workspace-grid">
+          <!-- Multi-User Access Control -->
+          <div class="panel">
+            <div class="panel-head">
+              <h2>Authorized Dashboard Users</h2>
+              <span id="current-user-pill" class="pill pill-neutral">Local Operator</span>
+            </div>
+            <p class="scope-note">
+              Create individual accounts so multiple authorized team members can sign in remotely.
+            </p>
+
+            <form id="create-user-form" novalidate>
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="new-user-name">Username</label>
+                  <input id="new-user-name" type="text" placeholder="e.g. admin or analyst1" autocomplete="off" />
+                </div>
+                <div class="form-group">
+                  <label for="new-user-role">Role</label>
+                  <select id="new-user-role">
+                    <option value="admin">Admin (Full Control)</option>
+                    <option value="analyst">Analyst (Run Scans &amp; Reports)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="new-user-password">Password (min 8 chars)</label>
+                <div class="password-wrap">
+                  <input id="new-user-password" type="password" autocomplete="new-password" placeholder="Enter password" />
+                  <button type="button" class="pw-toggle-btn" data-toggle-target="new-user-password">Show</button>
+                </div>
+              </div>
+              <div id="user-msg" class="hidden"></div>
+              <button type="submit" class="btn btn-primary">Add User Account</button>
+            </form>
+
+            <div class="table-scroll users-table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr><th>Username</th><th>Role</th><th>Action</th></tr>
+                </thead>
+                <tbody id="users-tbody">
+                  <tr><td colspan="3" class="empty-muted">No user accounts created yet.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Account Password & Cloud Deployment Status -->
+          <div class="panel">
+            <div class="panel-head">
+              <h2>My Password &amp; Cloud Mode</h2>
+              <span id="remote-auth-pill" class="pill pill-success">Cloud Auth Active</span>
+            </div>
+            <p id="passcode-intro-text" class="scope-note">
+              Update your signed-in account password or verify cloud runtime connectivity.
+            </p>
+
+            <form id="change-pw-form" novalidate>
+              <div class="form-group">
+                <label for="cp-current-pw">Current Password</label>
+                <div class="password-wrap">
+                  <input id="cp-current-pw" type="password" autocomplete="current-password" placeholder="Enter current password" required />
+                  <button type="button" class="pw-toggle-btn" data-toggle-target="cp-current-pw">Show</button>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="cp-new-pw">New Password</label>
+                <div class="password-wrap">
+                  <input id="cp-new-pw" type="password" autocomplete="new-password" placeholder="Minimum 8 characters" required />
+                  <button type="button" class="pw-toggle-btn" data-toggle-target="cp-new-pw">Show</button>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="cp-confirm-pw">Confirm New Password</label>
+                <div class="password-wrap">
+                  <input id="cp-confirm-pw" type="password" autocomplete="new-password" placeholder="Re-enter new password" required />
+                  <button type="button" class="pw-toggle-btn" data-toggle-target="cp-confirm-pw">Show</button>
+                </div>
+              </div>
+
+              <div id="cp-msg" class="hidden"></div>
+
+              <div class="btn-row wrap-row">
+                <button id="save-cp-btn" type="submit" class="btn btn-primary">Change Password</button>
+              </div>
+            </form>
+
+            <div class="detail-panel remote-step-box">
+              <div class="detail-panel-title">Server Mode &amp; Runtime</div>
+              <p id="wsgi-pill" class="mono">Netlify Functions + Netlify Database (Postgres)</p>
+              <p id="lan-url-text" class="field-help">Enroll a Windows LAN agent on the left to scan private subnets securely.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 7: THREAT INTEL (VIRUSTOTAL) & OLLAMA AI SETTINGS -->
+      <section id="view-intel" class="view-pane">
+        <div class="scan-workspace-grid">
+          <!-- VirusTotal Threat Detection -->
+          <div class="panel">
+            <div class="panel-head">
+              <h2>VirusTotal Threat Detection</h2>
+              <span id="vt-status-pill" class="pill pill-neutral">API Key Not Set</span>
+            </div>
+            <p class="scope-note">
+              Check SHA-256/MD5 file hashes, external domains, URLs, or public IPs against VirusTotal v3.
+              Local files are hashed directly in your browser (private files are never uploaded).
+            </p>
+
+            <form id="vt-lookup-form" class="inline-form" novalidate>
+              <input
+                id="vt-indicator-input"
+                type="text"
+                placeholder="Enter SHA-256 hash, domain (example.com), URL, or public IP"
+                autocomplete="off"
+                required
+              />
+              <button id="vt-lookup-btn" type="submit" class="btn btn-primary">Check VirusTotal</button>
+            </form>
+
+            <div class="btn-row wrap-row vt-actions-row">
+              <label class="btn btn-secondary btn-sm file-hash-label" for="vt-file-input">
+                Hash Local File (SHA-256)
+                <input id="vt-file-input" type="file" class="hidden" />
+              </label>
+              <button id="vt-enrich-scan-btn" type="button" class="btn btn-outline btn-sm">
+                Scan Active Assessment IOCs
+              </button>
+            </div>
+
+            <div id="vt-error" class="error-box hidden"></div>
+            <div id="vt-result-box" class="vt-result-box">
+              <div class="empty-muted">Enter an indicator or hash a local file above to inspect VirusTotal detection results.</div>
+            </div>
+          </div>
+
+          <!-- Integrations Configuration -->
+          <div class="panel">
+            <div class="panel-head">
+              <h2>Netlify AI Gateway &amp; Threat Intel Settings</h2>
+              <span id="ollama-status-pill" class="pill pill-neutral">Checking AI Gateway...</span>
+            </div>
+            <p class="scope-note">
+              Powered by Netlify AI Gateway for plain-English security guidance and keyless + optional VirusTotal v3 detection.
+            </p>
+
+            <form id="integrations-settings-form" novalidate>
+              <div class="form-group">
+                <label for="ollama-model-select">AI Gateway Model</label>
+                <select id="ollama-model-select">
+                  <option value="gpt-4o-mini">gpt-4o-mini (Fast Cloud Guidance)</option>
+                  <option value="gpt-4o">gpt-4o (Deep Analysis)</option>
+                </select>
+                <small id="ollama-help-text" class="field-help">Netlify AI Gateway injects runtime credentials automatically on deploy.</small>
+              </div>
+
+              <div class="form-group">
+                <label for="vt-api-key-input">VirusTotal API Key (x-apikey, optional override)</label>
+                <div class="password-wrap">
+                  <input id="vt-api-key-input" type="password" autocomplete="off" placeholder="Uses VIRUSTOTAL_API_KEY env var if set" />
+                  <button type="button" class="pw-toggle-btn" data-toggle-target="vt-api-key-input">Show</button>
+                </div>
+                <small id="vt-key-help" class="field-help">Read from VIRUSTOTAL_API_KEY env var or encrypted/stored app_settings; never exposed back to the browser.</small>
+              </div>
+
+              <div id="integrations-msg" class="hidden"></div>
+
+              <div class="btn-row wrap-row">
+                <button type="submit" class="btn btn-primary">Save Settings</button>
+                <button id="refresh-integrations-btn" type="button" class="btn btn-secondary">Refresh Status</button>
+                <button id="clear-vt-key-btn" type="button" class="btn btn-outline hidden">Clear Saved Key</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Floating Robot Launcher (Recreated from user reference) -->
+  <button id="chat-fab" type="button" class="chat-fab" aria-label="Open SentinelScope Assistant">
+    <svg viewBox="0 0 64 64" width="32" height="32" fill="none" aria-hidden="true">
+      <line x1="32" y1="12" x2="32" y2="20" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round"/>
+      <circle cx="32" cy="10" r="3.8" fill="#FFFFFF"/>
+      <rect x="11" y="29" width="7" height="14" rx="3.5" fill="#FFFFFF"/>
+      <rect x="46" y="29" width="7" height="14" rx="3.5" fill="#FFFFFF"/>
+      <rect x="15" y="19" width="34" height="31" rx="13" fill="#FFFFFF"/>
+      <rect x="20.5" y="24.5" width="23" height="20" rx="8.5" fill="var(--accent)"/>
+      <rect x="25.5" y="31" width="3.8" height="7" rx="1.9" fill="#FFFFFF"/>
+      <rect x="34.7" y="31" width="3.8" height="7" rx="1.9" fill="#FFFFFF"/>
+    </svg>
+  </button>
+
+  <!-- Intercom-Style Guidance Chatbox -->
+  <aside id="chat-drawer" class="chat-drawer hidden" aria-label="SentinelScope Assistant">
+    <div class="chat-head">
+      <div class="chat-head-left">
+        <button id="chat-reset-btn" type="button" class="chat-icon-btn" title="New conversation" aria-label="New conversation">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"/>
+          </svg>
+        </button>
+        <div class="chat-avatar" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z"/>
+            <circle cx="12" cy="11" r="2.6"/>
+          </svg>
+        </div>
+        <div>
+          <div class="chat-title">SentinelScope Bot</div>
+          <div id="chat-model-sub" class="chat-sub">Cloud AI Guide · Checking...</div>
+        </div>
+      </div>
+      <div class="chat-head-actions">
+        <button id="chat-options-btn" type="button" class="chat-icon-btn" title="Toggle scan context options" aria-label="Chat options">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor">
+            <circle cx="6" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18" cy="12" r="1.7"/>
+          </svg>
+        </button>
+        <button id="chat-close-btn" type="button" class="chat-icon-btn" title="Close" aria-label="Close chat">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div id="chat-context-bar" class="chat-context-bar hidden">
+      <label class="checkbox-row" for="chat-use-context">
+        <input id="chat-use-context" type="checkbox" checked />
+        <span>Include active scan results as guidance context</span>
+      </label>
+    </div>
+
+    <div id="chat-messages" class="chat-messages">
+      <div class="chat-hours-note">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/>
+        </svg>
+        <span>Netlify AI Gateway · Cloud Security Guidance</span>
+      </div>
+
+      <div class="chat-notice-card">
+        <div class="chat-notice-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="16"/><circle cx="12" cy="7.5" r="0.8" fill="currentColor"/>
+          </svg>
+        </div>
+        <div class="chat-notice-body">
+          <p>SentinelScope Bot helps you interpret discovered ports, HTTP security headers, TLS checks, and VirusTotal threat detections.</p>
+          <p>Recommendations are strictly defensive and informational. Always verify firewall or service changes before applying them on production systems.</p>
+          <p class="chat-notice-signoff">Best regards,<br/>SentinelScope Security Guide</p>
+        </div>
+      </div>
+
+      <div class="chat-msg-group">
+        <div class="chat-msg chat-msg-assistant">Hello, what can I help you with?</div>
+        <div class="chat-msg-meta">SentinelScope Bot · AI Agent · Just now</div>
+      </div>
+
+      <div id="chat-prompts" class="chat-prompts">
+        <button type="button" class="chat-chip-pill chat-quick-btn" data-prompt="Explain my highest severity finding and how to fix it on Windows.">Explain my top finding</button>
+        <button type="button" class="chat-chip-pill chat-quick-btn" data-prompt="How do I safely lock down exposed local ports using Windows Defender Firewall?">Help with Windows Firewall</button>
+        <button type="button" class="chat-chip-pill chat-quick-btn" data-prompt="Explain what missing HTTP security headers (CSP, HSTS, X-Frame-Options) mean.">Help with HTTP headers</button>
+      </div>
+    </div>
+
+    <form id="chat-form" class="chat-input-bar" novalidate>
+      <input id="chat-input" type="text" placeholder="Message..." autocomplete="off" required />
+      <button id="chat-send-btn" type="submit" class="chat-send-btn" aria-label="Send message">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/>
+        </svg>
+      </button>
+    </form>
+  </aside>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>

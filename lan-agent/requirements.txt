@@ -1,0 +1,3 @@
+# SENTINELSCOPE Local Windows LAN Agent uses only Python 3.10+ standard library at runtime.
+# pytest is included for running lan-agent tests locally.
+pytest>=8.0.0

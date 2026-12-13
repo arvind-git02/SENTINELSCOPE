@@ -1,0 +1,75 @@
+"use strict";
+
+const loadingEl = document.getElementById("login-loading");
+const setupPanel = document.getElementById("setup-panel");
+const signinPanel = document.getElementById("signin-panel");
+const form = document.getElementById("login-form");
+const usernameInput = document.getElementById("username-input");
+const input = document.getElementById("passcode-input");
+const toggleBtn = document.getElementById("toggle-login-pw");
+const errBox = document.getElementById("login-error");
+const submitBtn = document.getElementById("login-submit-btn");
+
+async function initAuthScreen() {
+  try {
+    const resp = await fetch("/api/auth/status", { credentials: "same-origin" });
+    const data = await resp.json();
+    if (data.authenticated) {
+      window.location.href = "/";
+      return;
+    }
+    loadingEl.classList.add("hidden");
+    if (data.setup_required || !data.has_users) {
+      setupPanel.classList.remove("hidden");
+    } else {
+      signinPanel.classList.remove("hidden");
+      if (usernameInput) usernameInput.focus();
+    }
+  } catch (err) {
+    loadingEl.textContent = "Unable to reach authentication service.";
+  }
+}
+
+if (toggleBtn && input) {
+  toggleBtn.addEventListener("click", () => {
+    const showing = input.type === "text";
+    input.type = showing ? "password" : "text";
+    toggleBtn.textContent = showing ? "Show" : "Hide";
+    input.focus();
+  });
+}
+
+if (form) {
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    errBox.classList.add("hidden");
+    errBox.textContent = "";
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Signing in...";
+
+    try {
+      const resp = await fetch("/api/auth/login", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          username: usernameInput ? usernameInput.value.trim() : "",
+          password: input.value,
+        }),
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        throw new Error(data.error || "Sign in failed.");
+      }
+      window.location.href = "/";
+    } catch (err) {
+      errBox.textContent = err.message;
+      errBox.classList.remove("hidden");
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Sign In";
+      input.select();
+    }
+  });
+}
+
+initAuthScreen();

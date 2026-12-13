@@ -1,0 +1,15 @@
+{
+  "name": "SENTINELSCOPE Network Security Auditor",
+  "short_name": "SENTINELSCOPE",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F4F7FA",
+  "theme_color": "#FFFFFF",
+  "icons": [
+    {
+      "src": "/img/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

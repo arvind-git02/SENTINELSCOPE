@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#ffffff" />
+  <title>Sign In — SENTINELSCOPE</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" href="/img/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body class="login-body">
+  <main class="login-card">
+    <div class="login-brand">
+      <div class="brand-emblem" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z"/>
+          <circle cx="12" cy="11" r="3"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-name">SENTINELSCOPE</div>
+        <div class="brand-tag">Network Security Auditor</div>
+      </div>
+    </div>
+
+    <div id="login-loading" class="field-help">Checking authentication status...</div>
+
+    <div id="setup-panel" class="hidden">
+      <h1 class="login-title">Initial Setup Required</h1>
+      <p class="login-sub">
+        Remote access is locked until an Admin account is configured via Netlify environment variables.
+      </p>
+      <div class="detail-panel">
+        <div class="detail-panel-title">Netlify Configuration</div>
+        <p>Set <code>SENTINELSCOPE_ADMIN_USER</code>, <code>SENTINELSCOPE_ADMIN_PASSWORD</code>, and <code>SENTINELSCOPE_SECRET_KEY</code> in your Netlify site environment variables, then redeploy or restart <code>netlify dev</code>.</p>
+      </div>
+    </div>
+
+    <div id="signin-panel" class="hidden">
+      <h1 class="login-title">Sign In</h1>
+      <p class="login-sub">Enter your authorized username and password to access SENTINELSCOPE.</p>
+
+      <form id="login-form" novalidate>
+        <div class="form-group">
+          <label for="username-input">Username</label>
+          <input id="username-input" type="text" autocomplete="username" placeholder="Enter username" autofocus required />
+        </div>
+
+        <div class="form-group">
+          <label for="passcode-input">Password</label>
+          <div class="password-wrap">
+            <input id="passcode-input" type="password" autocomplete="current-password" placeholder="Enter password" required />
+            <button id="toggle-login-pw" type="button" class="pw-toggle-btn">Show</button>
+          </div>
+        </div>
+        <div id="login-error" class="error-box hidden" role="alert"></div>
+        <button id="login-submit-btn" type="submit" class="btn btn-primary btn-full">Sign In</button>
+      </form>
+    </div>
+  </main>
+  <script src="/js/login.js"></script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+[project]
+name = "sentinelscope-lan-agent"
+version = "2.0.0"
+description = "Windows Local LAN Scanning Agent for SENTINELSCOPE Cloud"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
