@@ -131,6 +131,16 @@
         </div>
       </header>
 
+      <!-- Permanent Demo Mode Banner -->
+      <div id="demo-mode-banner" class="demo-banner hidden" role="status">
+        <div class="demo-banner-left">
+          <span class="badge badge-demo">DEMO</span>
+          <strong>SAMPLE DATA - not a real scan</strong>
+          <span class="demo-banner-note">Read-only preview — not saved to history, exported, or sent externally.</span>
+        </div>
+        <button id="exit-demo-btn" type="button" class="btn btn-secondary btn-sm">Exit demo</button>
+      </div>
+
       <!-- Live Progress Strip (Visible only while running) -->
       <div id="global-progress-strip" class="global-progress hidden">
         <div class="progress-meta">
@@ -144,6 +154,14 @@
 
       <!-- VIEW 1: COMMAND CENTER (OVERVIEW) -->
       <section id="view-overview" class="view-pane active">
+        <div class="demo-launch-bar">
+          <div class="demo-launch-copy">
+            <strong>Explore with sample telemetry</strong>
+            <span>Preview Overview charts, network map, and findings without scanning a live host.</span>
+          </div>
+          <button id="load-demo-btn" type="button" class="btn btn-secondary btn-sm">Load sample scan</button>
+        </div>
+
         <!-- Quick Launch Presets (shown prominently when idle or anytime for 1-click jump) -->
         <div id="overview-presets" class="preset-grid">
           <button type="button" class="preset-card" data-preset="localhost">

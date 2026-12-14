@@ -3,6 +3,8 @@
 const state = {
   activeScanId: null,
   activeScan: null,
+  lastRealScanId: null,
+  demoMode: false,
   history: [],
   systemInfo: null,
   pollTimer: null,
@@ -39,6 +41,9 @@ const el = {
   exportJsonBtn: document.getElementById("export-json-btn"),
   exportHtmlBtn: document.getElementById("export-html-btn"),
   previewHtmlBtn: document.getElementById("preview-html-btn"),
+  demoBanner: document.getElementById("demo-mode-banner"),
+  loadDemoBtn: document.getElementById("load-demo-btn"),
+  exitDemoBtn: document.getElementById("exit-demo-btn"),
   globalProgress: document.getElementById("global-progress-strip"),
   globalProgressStage: document.getElementById("global-progress-stage"),
   globalProgressPct: document.getElementById("global-progress-pct"),
@@ -752,8 +757,208 @@ function populateCompareSelects(scans) {
   }
 }
 
+function setDemoBannerVisible(visible) {
+  if (el.demoBanner) el.demoBanner.classList.toggle("hidden", !visible);
+  if (el.loadDemoBtn) el.loadDemoBtn.disabled = Boolean(visible);
+}
+
+function buildDemoSampleScan() {
+  return {
+    is_demo: true,
+    scan_id: "demo-sample-scan",
+    target: "192.168.50.0/24 (Sample LAN)",
+    profile: "standard",
+    status: "completed",
+    created_at: new Date().toISOString(),
+    completed_at: new Date().toISOString(),
+    duration_seconds: 18.4,
+    engine: "demo-static",
+    authorization_confirmed: true,
+    authorized_owner: "Sample Demonstration",
+    progress: 100,
+    current_stage: "Sample demonstration loaded (not a real scan).",
+    summary: {
+      devices_scanned: 16,
+      devices_reachable: 3,
+      open_ports_total: 7,
+      findings_total: 5,
+      severity_counts: { critical: 0, high: 2, medium: 2, low: 1, informational: 0 },
+      risk_score: 46,
+      posture_rating: "Elevated Risk",
+    },
+    activity_log: [
+      { time: "00:00:01", level: "info", stage: "demo", message: "SAMPLE DATA - not a real scan. Loaded static preview telemetry." },
+      { time: "00:00:04", level: "success", stage: "discovery", message: "Sample discovery: 3 simulated LAN hosts mapped." },
+      { time: "00:00:11", level: "info", stage: "ports", message: "Sample port inventory: 7 simulated open TCP ports loaded." },
+      { time: "00:00:18", level: "warn", stage: "analysis", message: "Sample risk score: 46/100 (Elevated Risk). Read-only demonstration." },
+    ],
+    check_matrix: [
+      { check_id: "SVC-SMB", check_name: "SMB Exposure Check", category: "Service Exposure", host_ip: "192.168.50.10", port: 445, status: "fail", detail: "Simulated SMBv2/v3 file sharing reachable on sample workstation." },
+      { check_id: "SVC-RDP", check_name: "RDP Scope Check", category: "Remote Admin", host_ip: "192.168.50.10", port: 3389, status: "fail", detail: "Simulated Remote Desktop listener reachable on sample LAN interface." },
+      { check_id: "HTTP-HSTS", check_name: "HSTS Header Check", category: "Web Security", host_ip: "192.168.50.25", port: 8443, status: "warn", detail: "Sample web console missing Strict-Transport-Security header." },
+      { check_id: "TLS-PROTO", check_name: "TLS Protocol Version", category: "TLS Security", host_ip: "192.168.50.25", port: 8443, status: "pass", detail: "Sample endpoint negotiated TLS 1.3." },
+    ],
+    devices: [
+      {
+        ip: "192.168.50.1",
+        hostname: "sample-gateway.local",
+        mac: "00:1B:21:AA:BB:01",
+        vendor: "Sample Network Gateway",
+        os_guess: "Linux / Embedded Router (TTL 64)",
+        status: "reachable",
+        discovery_method: "demo-static",
+        latency_ms: 1.8,
+        host_risk_score: 7,
+        host_posture: "Low Exposure",
+        port_state_counts: { open: 2, closed: 46, filtered: 0 },
+        ports: [
+          { port: 53, protocol: "tcp", state: "open", service: "domain", product: "dnsmasq", version: "2.89", banner: "" },
+          { port: 80, protocol: "tcp", state: "open", service: "http", product: "lighttpd", version: "1.4", banner: "HTTP/1.1 200 OK" },
+        ],
+      },
+      {
+        ip: "192.168.50.10",
+        hostname: "sample-workstation",
+        mac: "00:15:5D:10:20:30",
+        vendor: "Sample Workstation NIC",
+        os_guess: "Windows 11 (Sample)",
+        status: "reachable",
+        discovery_method: "demo-static",
+        latency_ms: 0.9,
+        host_risk_score: 30,
+        host_posture: "Elevated Risk",
+        port_state_counts: { open: 3, closed: 45, filtered: 0 },
+        ports: [
+          { port: 135, protocol: "tcp", state: "open", service: "msrpc", product: "Microsoft RPC", version: "", banner: "" },
+          { port: 445, protocol: "tcp", state: "open", service: "microsoft-ds", product: "SMB", version: "", banner: "" },
+          { port: 3389, protocol: "tcp", state: "open", service: "ms-wbt-server", product: "RDP", version: "", banner: "" },
+        ],
+      },
+      {
+        ip: "192.168.50.25",
+        hostname: "sample-app-host.local",
+        mac: "00:50:56:44:55:66",
+        vendor: "Sample Hypervisor NIC",
+        os_guess: "Linux (Ubuntu Sample)",
+        status: "reachable",
+        discovery_method: "demo-static",
+        latency_ms: 2.3,
+        host_risk_score: 9,
+        host_posture: "Low Exposure",
+        port_state_counts: { open: 2, closed: 46, filtered: 0 },
+        ports: [
+          { port: 22, protocol: "tcp", state: "open", service: "ssh", product: "OpenSSH", version: "9.6", banner: "SSH-2.0-OpenSSH_9.6" },
+          { port: 8443, protocol: "tcp", state: "open", service: "https-alt", product: "nginx", version: "1.24", banner: "HTTP/1.1 200 OK" },
+        ],
+      },
+    ],
+    findings: [
+      {
+        finding_id: "DEMO-0001",
+        rule_id: "SVC-SMB-01",
+        title: "Windows SMB File Sharing Exposed on LAN (Port 445)",
+        severity: "high",
+        category: "Service Exposure",
+        host_ip: "192.168.50.10",
+        port: 445,
+        protocol: "tcp",
+        service: "microsoft-ds",
+        description: "Sample finding: SMB service is reachable across the local subnet.",
+        evidence: "Sample TCP 445 open on 192.168.50.10.",
+        remediation: "Restrict inbound TCP 445 in Windows Defender Firewall to trusted management hosts or disable unneeded file sharing.",
+        context_note: "SAMPLE DATA - not a real scan.",
+      },
+      {
+        finding_id: "DEMO-0002",
+        rule_id: "SVC-RDP-01",
+        title: "Remote Desktop (RDP) Reachable on Subnet (Port 3389)",
+        severity: "high",
+        category: "Remote Admin",
+        host_ip: "192.168.50.10",
+        port: 3389,
+        protocol: "tcp",
+        service: "ms-wbt-server",
+        description: "Sample finding: Remote Desktop is exposed to the entire private subnet.",
+        evidence: "Sample TCP 3389 open on 192.168.50.10.",
+        remediation: "Enforce Network Level Authentication (NLA) and restrict firewall scope to authorized admin IPs.",
+        context_note: "SAMPLE DATA - not a real scan.",
+      },
+      {
+        finding_id: "DEMO-0003",
+        rule_id: "SVC-HTTP-01",
+        title: "Unencrypted Admin Web Interface (Port 80)",
+        severity: "medium",
+        category: "Service Exposure",
+        host_ip: "192.168.50.1",
+        port: 80,
+        protocol: "tcp",
+        service: "http",
+        description: "Sample finding: Router admin portal serves HTTP without HTTPS redirect.",
+        evidence: "Sample HTTP/1.1 200 OK on 192.168.50.1:80.",
+        remediation: "Enable HTTPS management on the gateway and disable plain HTTP access.",
+        context_note: "SAMPLE DATA - not a real scan.",
+      },
+      {
+        finding_id: "DEMO-0004",
+        rule_id: "HTTP-HDR-HSTS",
+        title: "Missing Strict-Transport-Security (HSTS) Header",
+        severity: "medium",
+        category: "Web Security",
+        host_ip: "192.168.50.25",
+        port: 8443,
+        protocol: "tcp",
+        service: "https-alt",
+        description: "Sample finding: Internal HTTPS console does not emit HSTS header.",
+        evidence: "Strict-Transport-Security header absent on 192.168.50.25:8443.",
+        remediation: "Configure nginx to return Strict-Transport-Security: max-age=31536000; includeSubDomains.",
+        context_note: "SAMPLE DATA - not a real scan.",
+      },
+      {
+        finding_id: "DEMO-0005",
+        rule_id: "SVC-SSH-01",
+        title: "SSH Service Detected (Protocol v2)",
+        severity: "low",
+        category: "Remote Admin",
+        host_ip: "192.168.50.25",
+        port: 22,
+        protocol: "tcp",
+        service: "ssh",
+        description: "Sample finding: OpenSSH server reachable on LAN.",
+        evidence: "Banner: SSH-2.0-OpenSSH_9.6 on 192.168.50.25:22.",
+        remediation: "Disable password authentication in sshd_config and require SSH keys.",
+        context_note: "SAMPLE DATA - not a real scan.",
+      },
+    ],
+  };
+}
+
+function enterDemoMode() {
+  stopPolling();
+  if (!state.demoMode && state.activeScanId && state.activeScan && !state.activeScan.is_demo) {
+    state.lastRealScanId = state.activeScanId;
+  }
+  state.demoMode = true;
+  state.activeScanId = null;
+  setDemoBannerVisible(true);
+  renderScan(buildDemoSampleScan());
+}
+
+async function exitDemoMode() {
+  if (!state.demoMode) return;
+  state.demoMode = false;
+  setDemoBannerVisible(false);
+  const targetRealId = state.lastRealScanId || (state.history[0] && state.history[0].scan_id) || null;
+  if (targetRealId) {
+    await selectScan(targetRealId);
+  } else {
+    resetWorkspace();
+  }
+}
+
 function resetWorkspace() {
   stopPolling();
+  state.demoMode = false;
+  setDemoBannerVisible(false);
   state.activeScanId = null;
   state.activeScan = null;
   el.navBadgeRunning.classList.add("hidden");
@@ -793,7 +998,10 @@ function resetWorkspace() {
 
 async function selectScan(scanId) {
   stopPolling();
+  state.demoMode = false;
+  setDemoBannerVisible(false);
   state.activeScanId = scanId;
+  state.lastRealScanId = scanId;
   try {
     const data = await fetchJson(`/api/scans/${encodeURIComponent(scanId)}`);
     renderScan(data.scan);
@@ -871,11 +1079,19 @@ function renderScan(scan) {
   const ownerText = scan.authorized_owner ? ` · Owner: ${scan.authorized_owner}` : "";
   el.activeMeta.textContent = `ID: ${scan.scan_id} · Profile: ${scan.profile} · Engine: ${scan.engine} · Duration: ${durText}${ownerText}`;
 
-  const canExport = Boolean(scan.scan_id) && !isRunning;
-  if (el.contextActions) el.contextActions.classList.toggle("hidden", !canExport);
+  const isDemo = Boolean(state.demoMode && scan.is_demo);
+  if (!isDemo && scan.scan_id) {
+    state.lastRealScanId = scan.scan_id;
+  }
+  const canExport = Boolean(scan.scan_id) && !isRunning && !isDemo;
+  if (el.contextActions) el.contextActions.classList.toggle("hidden", isRunning || (!scan.scan_id && !isDemo));
   el.exportJsonBtn.disabled = !canExport;
   el.exportHtmlBtn.disabled = !canExport;
   el.previewHtmlBtn.disabled = !canExport;
+  const exportTitle = isDemo ? "Exports are disabled in Demo Mode" : "";
+  el.exportJsonBtn.title = exportTitle;
+  el.exportHtmlBtn.title = exportTitle;
+  el.previewHtmlBtn.title = exportTitle;
 
   const summary = scan.summary || {};
   const counts = summary.severity_counts || {};
@@ -1669,6 +1885,8 @@ el.scanForm.addEventListener("submit", async (ev) => {
   };
 
   try {
+    state.demoMode = false;
+    setDemoBannerVisible(false);
     const data = await fetchJson("/api/scans", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -1697,20 +1915,24 @@ el.cancelScanBtn.addEventListener("click", async () => {
 el.refreshHistoryBtn.addEventListener("click", () => loadHistory());
 el.runCompareBtn.addEventListener("click", () => runComparison());
 
+if (el.loadDemoBtn) {
+  el.loadDemoBtn.addEventListener("click", () => enterDemoMode());
+}
+if (el.exitDemoBtn) {
+  el.exitDemoBtn.addEventListener("click", () => exitDemoMode());
+}
+
 el.exportJsonBtn.addEventListener("click", () => {
-  if (state.activeScanId) {
-    window.location.href = `/api/scans/${encodeURIComponent(state.activeScanId)}/export/json`;
-  }
+  if (state.demoMode || !state.activeScanId) return;
+  window.location.href = `/api/scans/${encodeURIComponent(state.activeScanId)}/export/json`;
 });
 el.exportHtmlBtn.addEventListener("click", () => {
-  if (state.activeScanId) {
-    window.location.href = `/api/scans/${encodeURIComponent(state.activeScanId)}/export/html`;
-  }
+  if (state.demoMode || !state.activeScanId) return;
+  window.location.href = `/api/scans/${encodeURIComponent(state.activeScanId)}/export/html`;
 });
 el.previewHtmlBtn.addEventListener("click", () => {
-  if (state.activeScanId) {
-    window.open(`/api/scans/${encodeURIComponent(state.activeScanId)}/export/html?inline=1`, "_blank", "noopener");
-  }
+  if (state.demoMode || !state.activeScanId) return;
+  window.open(`/api/scans/${encodeURIComponent(state.activeScanId)}/export/html?inline=1`, "_blank", "noopener");
 });
 
 el.findingSearch.addEventListener("input", () => {
@@ -1778,6 +2000,11 @@ if (el.vtFileInput) {
 if (el.vtEnrichScanBtn) {
   el.vtEnrichScanBtn.addEventListener("click", async () => {
     el.vtError.classList.add("hidden");
+    if (state.demoMode) {
+      el.vtError.textContent = "External Threat Intel enrichment is disabled in Demo Mode.";
+      el.vtError.classList.remove("hidden");
+      return;
+    }
     if (!state.activeScanId) {
       el.vtError.textContent = "Load or run an assessment first to inspect its external IOCs.";
       el.vtError.classList.remove("hidden");
@@ -1908,7 +2135,7 @@ if (el.chatForm) {
       const payload = {
         message: msg,
         history: state.chatHistory.slice(-8),
-        scan_id: el.chatUseContext.checked ? (state.activeScanId || "") : "",
+        scan_id: !state.demoMode && el.chatUseContext.checked ? (state.activeScanId || "") : "",
         model: el.ollamaModelSelect.value || "",
       };
       const res = await fetchJson("/api/assistant/chat", {
