@@ -13,14 +13,11 @@ import {
 } from "../../lib/auth";
 import { errorResponse, jsonResponse, readJsonBody } from "../../lib/http";
 
+const DUMMY_PASSWORD_HASH = "$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy";
+
 export default async function handler(req: Request): Promise<Response> {
   if (req.method !== "POST") {
     return errorResponse("Method not allowed.", 405);
-  }
-
-  const limit = checkLoginRateLimit(req);
-  if (limit.blocked) {
-    return errorResponse(`Too many failed attempts. Try again in ${limit.retryAfter}s.`, 429);
   }
 
   await ensureDbReady();
@@ -36,9 +33,19 @@ export default async function handler(req: Request): Promise<Response> {
 
   const username = String(body.username || "").trim().toLowerCase();
   const password = String(body.password || "");
+
+  const limit = await checkLoginRateLimit(req, username);
+  if (limit.blocked) {
+    return jsonResponse(
+      { error: `Too many failed login attempts. Try again in ${limit.retryAfter}s.` },
+      429,
+      { "Retry-After": String(limit.retryAfter) }
+    );
+  }
+
   if (!username || !password) {
-    recordLoginFailure(req);
-    return errorResponse("Username and password are required.", 401);
+    await recordLoginFailure(req, username);
+    return errorResponse("Invalid username or password.", 401);
   }
 
   const rows = await typedDb()
@@ -47,12 +54,13 @@ export default async function handler(req: Request): Promise<Response> {
     .where(eq(users.username, username))
     .limit(1);
   const user = rows[0];
-  if (!user || !(await verifyPassword(password, user.passwordHash))) {
-    recordLoginFailure(req);
+  const pwMatches = await verifyPassword(password, user ? user.passwordHash : DUMMY_PASSWORD_HASH);
+  if (!user || !pwMatches) {
+    await recordLoginFailure(req, username);
     return errorResponse("Invalid username or password.", 401);
   }
 
-  resetLoginRateLimit(req);
+  await resetLoginRateLimit(req, username);
   const sessionToken = await createSignedSessionToken(user.username, user.role);
   return jsonResponse(
     {

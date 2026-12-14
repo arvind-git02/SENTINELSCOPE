@@ -31,6 +31,8 @@ const el = {
   navBadgeFindings: document.getElementById("nav-badge-findings"),
   navBadgeHistory: document.getElementById("nav-badge-history"),
   navBadgeAuth: document.getElementById("nav-badge-auth"),
+  navBadgeIntel: document.getElementById("nav-badge-intel"),
+  navBadgeAlerts: document.getElementById("nav-badge-alerts"),
   navRail: document.querySelector(".nav-rail"),
   mobileMenuBtn: document.getElementById("mobile-menu-btn"),
   logoutBtn: document.getElementById("logout-btn"),
@@ -40,10 +42,39 @@ const el = {
   contextActions: document.getElementById("context-actions"),
   exportJsonBtn: document.getElementById("export-json-btn"),
   exportHtmlBtn: document.getElementById("export-html-btn"),
+  exportPdfBtn: document.getElementById("export-pdf-btn"),
   previewHtmlBtn: document.getElementById("preview-html-btn"),
   demoBanner: document.getElementById("demo-mode-banner"),
   loadDemoBtn: document.getElementById("load-demo-btn"),
   exitDemoBtn: document.getElementById("exit-demo-btn"),
+  alertsTopBanner: document.getElementById("alerts-top-banner"),
+  alertsBannerTitle: document.getElementById("alerts-banner-title"),
+  alertsBannerSub: document.getElementById("alerts-banner-sub"),
+  openAlertsViewBtn: document.getElementById("open-alerts-view-btn"),
+  ackAllBannerBtn: document.getElementById("ack-all-banner-btn"),
+  alertsContainer: document.getElementById("alerts-container"),
+  refreshAlertsBtn: document.getElementById("refresh-alerts-btn"),
+  ackAllAlertsBtn: document.getElementById("ack-all-alerts-btn"),
+  scheduleRoleNote: document.getElementById("schedule-role-note"),
+  scheduleForm: document.getElementById("schedule-form"),
+  schedNameInput: document.getElementById("sched-name-input"),
+  schedAgentSelect: document.getElementById("sched-agent-select"),
+  schedTargetInput: document.getElementById("sched-target-input"),
+  schedProfileSelect: document.getElementById("sched-profile-select"),
+  schedCustomPortsGroup: document.getElementById("sched-custom-ports-group"),
+  schedCustomPortsInput: document.getElementById("sched-custom-ports-input"),
+  schedFreqSelect: document.getElementById("sched-freq-select"),
+  schedTimeInput: document.getElementById("sched-time-input"),
+  schedDayGroup: document.getElementById("sched-day-group"),
+  schedDaySelect: document.getElementById("sched-day-select"),
+  schedUtcPreview: document.getElementById("sched-utc-preview"),
+  schedOwnerInput: document.getElementById("sched-owner-input"),
+  schedNmapCheckbox: document.getElementById("sched-nmap-checkbox"),
+  schedAuthCheckbox: document.getElementById("sched-auth-checkbox"),
+  scheduleMsg: document.getElementById("schedule-msg"),
+  createScheduleBtn: document.getElementById("create-schedule-btn"),
+  refreshSchedulesBtn: document.getElementById("refresh-schedules-btn"),
+  schedulesTbody: document.getElementById("schedules-tbody"),
   globalProgress: document.getElementById("global-progress-strip"),
   globalProgressStage: document.getElementById("global-progress-stage"),
   globalProgressPct: document.getElementById("global-progress-pct"),
@@ -60,6 +91,9 @@ const el = {
   severityDonut: document.getElementById("severity-donut"),
   severityLegend: document.getElementById("severity-legend"),
   categoryBars: document.getElementById("category-bars"),
+  trendSeriesSelect: document.getElementById("trend-series-select"),
+  trendDeltaPill: document.getElementById("trend-delta-pill"),
+  riskTrendWrap: document.getElementById("risk-trend-wrap"),
   priorityQueue: document.getElementById("priority-queue"),
   viewAllFindingsBtn: document.getElementById("view-all-findings-btn"),
   scanForm: document.getElementById("scan-form"),
@@ -214,6 +248,7 @@ const VIEW_TITLES = {
   history: "History & Diff",
   remote: "Cloud & LAN Agents",
   intel: "Threat Intel & AI",
+  schedules: "Schedules & Alerts",
 };
 
 function switchView(viewName) {
@@ -271,7 +306,15 @@ async function loadCloudBootstrap() {
     }
 
     updateRemoteAccessUi(authInfo);
-    await Promise.all([loadAgents(), loadUsers(), loadIntegrationsStatus(), loadHistory()]);
+    updateScheduleRoleAccess(authInfo);
+    await Promise.all([
+      loadAgents(),
+      loadUsers(),
+      loadIntegrationsStatus(),
+      loadHistory(),
+      loadSchedules(),
+      loadAlerts(),
+    ]);
   } catch (err) {
     console.error("Failed to initialize cloud session:", err);
   }
@@ -535,6 +578,7 @@ function populateScannerNodes(agents) {
     }
   }
   updateSelectedNodeHints();
+  populateScheduleAgentSelect(agents);
 }
 
 function updateSelectedNodeHints() {
@@ -660,6 +704,8 @@ async function loadHistory() {
     el.navBadgeHistory.textContent = String(scans.length);
     renderHistoryTable(scans);
     populateCompareSelects(scans);
+    populateTrendSeriesSelect(scans);
+    renderRiskTrendChart(scans);
 
     if (!state.activeScanId && scans.length > 0) {
       await selectScan(scans[0].scan_id);
@@ -760,6 +806,7 @@ function populateCompareSelects(scans) {
 function setDemoBannerVisible(visible) {
   if (el.demoBanner) el.demoBanner.classList.toggle("hidden", !visible);
   if (el.loadDemoBtn) el.loadDemoBtn.disabled = Boolean(visible);
+  if (el.alertsTopBanner && visible) el.alertsTopBanner.classList.add("hidden");
 }
 
 function buildDemoSampleScan() {
@@ -941,6 +988,7 @@ function enterDemoMode() {
   state.activeScanId = null;
   setDemoBannerVisible(true);
   renderScan(buildDemoSampleScan());
+  renderRiskTrendChart(state.history);
 }
 
 async function exitDemoMode() {
@@ -953,6 +1001,9 @@ async function exitDemoMode() {
   } else {
     resetWorkspace();
   }
+  populateTrendSeriesSelect(state.history);
+  renderRiskTrendChart(state.history);
+  await loadAlerts();
 }
 
 function resetWorkspace() {
@@ -974,6 +1025,7 @@ function resetWorkspace() {
   if (el.contextActions) el.contextActions.classList.add("hidden");
   el.exportJsonBtn.disabled = true;
   el.exportHtmlBtn.disabled = true;
+  if (el.exportPdfBtn) el.exportPdfBtn.disabled = true;
   el.previewHtmlBtn.disabled = true;
   el.kpiDevices.textContent = "0";
   el.kpiDevicesSub.textContent = "0 target(s) scanned";
@@ -994,6 +1046,9 @@ function resetWorkspace() {
   el.findingsContainer.innerHTML = "";
   el.findingsContainer.appendChild(createNode("div", "empty-state", "Run an assessment to review findings and remediation."));
   renderCheckMatrix([]);
+  populateTrendSeriesSelect(state.history);
+  renderRiskTrendChart(state.history);
+  loadAlerts();
 }
 
 async function selectScan(scanId) {
@@ -1026,7 +1081,7 @@ function startPolling(scanId) {
       renderScan(data.scan);
       if (!["running", "queued", "cancelling"].includes(data.scan.status)) {
         stopPolling();
-        await loadHistory();
+        await Promise.all([loadHistory(), loadAlerts(), loadSchedules()]);
       }
     } catch (err) {
       errorCount += 1;
@@ -1087,10 +1142,12 @@ function renderScan(scan) {
   if (el.contextActions) el.contextActions.classList.toggle("hidden", isRunning || (!scan.scan_id && !isDemo));
   el.exportJsonBtn.disabled = !canExport;
   el.exportHtmlBtn.disabled = !canExport;
+  if (el.exportPdfBtn) el.exportPdfBtn.disabled = !canExport;
   el.previewHtmlBtn.disabled = !canExport;
   const exportTitle = isDemo ? "Exports are disabled in Demo Mode" : "";
   el.exportJsonBtn.title = exportTitle;
   el.exportHtmlBtn.title = exportTitle;
+  if (el.exportPdfBtn) el.exportPdfBtn.title = exportTitle;
   el.previewHtmlBtn.title = exportTitle;
 
   const summary = scan.summary || {};
@@ -1114,6 +1171,13 @@ function renderScan(scan) {
   renderDevices(scan.devices || []);
   renderFindings(scan.findings || []);
   renderCheckMatrix(scan.check_matrix || []);
+  if (!isDemo && el.trendSeriesSelect && window.SentinelRiskTrend) {
+    const activeKey = window.SentinelRiskTrend.makeSeriesKey(scan.target, scan.profile);
+    if ([...el.trendSeriesSelect.options].some((o) => o.value === activeKey)) {
+      el.trendSeriesSelect.value = activeKey;
+    }
+    renderRiskTrendChart(state.history);
+  }
 }
 
 function updatePipelineStepper(pct, status) {
@@ -1227,6 +1291,235 @@ function renderDonutChart(counts, total) {
     });
     el.severityLegend.appendChild(btn);
   });
+}
+
+function populateTrendSeriesSelect(scans) {
+  if (!el.trendSeriesSelect || !window.SentinelRiskTrend) return;
+  const groups = window.SentinelRiskTrend.groupCompletedTrendSeries(scans);
+  const prevVal = el.trendSeriesSelect.value;
+  el.trendSeriesSelect.innerHTML = "";
+
+  if (!groups.length) {
+    const opt = createNode("option", "", "No completed scan series yet");
+    opt.value = "";
+    el.trendSeriesSelect.appendChild(opt);
+    el.trendSeriesSelect.disabled = true;
+    return;
+  }
+
+  el.trendSeriesSelect.disabled = false;
+  groups.forEach((g) => {
+    const opt = createNode(
+      "option",
+      "",
+      `${g.target} · ${g.profile} (${g.points.length} completed)`
+    );
+    opt.value = g.key;
+    el.trendSeriesSelect.appendChild(opt);
+  });
+
+  if (prevVal && groups.some((g) => g.key === prevVal)) {
+    el.trendSeriesSelect.value = prevVal;
+  } else if (state.activeScan && !state.activeScan.is_demo) {
+    const activeKey = window.SentinelRiskTrend.makeSeriesKey(
+      state.activeScan.target,
+      state.activeScan.profile
+    );
+    el.trendSeriesSelect.value = groups.some((g) => g.key === activeKey) ? activeKey : groups[0].key;
+  } else {
+    el.trendSeriesSelect.value = groups[0].key;
+  }
+}
+
+function formatTrendDateLabel(isoStr, multiDay) {
+  if (!isoStr) return "—";
+  const d = new Date(isoStr);
+  if (Number.isNaN(d.getTime())) return isoStr.slice(0, 10);
+  if (multiDay) {
+    return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  }
+  return d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+}
+
+function trendPointColor(score) {
+  if (score >= 60) return "#D92D20";
+  if (score >= 30) return "#C2410C";
+  if (score >= 12) return "#B7791F";
+  return "#0F766E";
+}
+
+function renderRiskTrendChart(scans) {
+  if (!el.riskTrendWrap || !window.SentinelRiskTrend) return;
+  el.riskTrendWrap.innerHTML = "";
+  if (el.trendDeltaPill) el.trendDeltaPill.classList.add("hidden");
+
+  if (state.demoMode) {
+    el.riskTrendWrap.appendChild(
+      createNode(
+        "div",
+        "empty-muted",
+        "Sample scan is read-only. Risk Score Trend plots only real completed scans with the same target and profile."
+      )
+    );
+    return;
+  }
+
+  const groups = window.SentinelRiskTrend.groupCompletedTrendSeries(scans);
+  const selectedKey = (el.trendSeriesSelect && el.trendSeriesSelect.value) || (groups[0] && groups[0].key) || "";
+  const selectedGroup = groups.find((g) => g.key === selectedKey) || groups[0] || null;
+  const points = selectedGroup ? selectedGroup.points : [];
+
+  if (points.length < 2) {
+    const msg =
+      points.length === 1
+        ? `Only 1 completed scan found for ${selectedGroup.target} (${selectedGroup.profile}). Run 1 more completed scan with the same target and profile to plot the trend.`
+        : "Run at least 2 completed scans with the same target and profile to plot risk score trends over time.";
+    el.riskTrendWrap.appendChild(createNode("div", "empty-muted", msg));
+    return;
+  }
+
+  const delta = window.SentinelRiskTrend.computeTrendDelta(points);
+  if (el.trendDeltaPill && delta !== null) {
+    el.trendDeltaPill.classList.remove("hidden");
+    if (delta > 0) {
+      el.trendDeltaPill.textContent = `+${delta} pts vs first`;
+      el.trendDeltaPill.className = "pill pill-danger";
+    } else if (delta < 0) {
+      el.trendDeltaPill.textContent = `${delta} pts vs first`;
+      el.trendDeltaPill.className = "pill pill-success";
+    } else {
+      el.trendDeltaPill.textContent = "0 pts change";
+      el.trendDeltaPill.className = "pill pill-neutral";
+    }
+  }
+
+  const width = 720;
+  const height = 220;
+  const padL = 44;
+  const padR = 24;
+  const padT = 22;
+  const padB = 34;
+  const plotW = width - padL - padR;
+  const plotH = height - padT - padB;
+
+  const svg = svgNode("svg", {
+    class: "risk-trend-svg",
+    viewBox: `0 0 ${width} ${height}`,
+    role: "img",
+    "aria-label": `Risk score trend for ${selectedGroup.target} (${selectedGroup.profile})`,
+  });
+
+  // Y-axis gridlines (0, 25, 50, 75, 100)
+  [0, 25, 50, 75, 100].forEach((val) => {
+    const y = padT + plotH - (val / 100) * plotH;
+    svg.appendChild(
+      svgNode("line", {
+        x1: padL,
+        y1: y,
+        x2: width - padR,
+        y2: y,
+        stroke: val === 0 ? "#C9D3E0" : "#E1E7EF",
+        "stroke-width": 1,
+        "stroke-dasharray": val === 0 ? "" : "4 3",
+      })
+    );
+    const lbl = svgNode("text", {
+      x: padL - 8,
+      y: y + 4,
+      "text-anchor": "end",
+      fill: "#5B6B80",
+      "font-size": "10.5",
+    });
+    lbl.textContent = String(val);
+    svg.appendChild(lbl);
+  });
+
+  const coords = points.map((pt, idx) => {
+    const x = points.length === 1 ? padL + plotW / 2 : padL + (idx / (points.length - 1)) * plotW;
+    const y = padT + plotH - (pt.risk_score / 100) * plotH;
+    return { x, y, pt };
+  });
+
+  // Soft area under curve
+  const areaPoints = [
+    `${coords[0].x},${padT + plotH}`,
+    ...coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`),
+    `${coords[coords.length - 1].x},${padT + plotH}`,
+  ].join(" ");
+  svg.appendChild(
+    svgNode("polygon", {
+      points: areaPoints,
+      fill: "#E3F5F5",
+      opacity: "0.75",
+    })
+  );
+
+  // Trend line
+  svg.appendChild(
+    svgNode("polyline", {
+      fill: "none",
+      stroke: "#0F766E",
+      "stroke-width": 2.5,
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+      points: coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" "),
+    })
+  );
+
+  const firstDay = new Date(points[0].timestamp).toDateString();
+  const lastDay = new Date(points[points.length - 1].timestamp).toDateString();
+  const multiDay = firstDay !== lastDay;
+
+  coords.forEach((c, idx) => {
+    const color = trendPointColor(c.pt.risk_score);
+    const dot = svgNode("circle", {
+      cx: c.x.toFixed(1),
+      cy: c.y.toFixed(1),
+      r: 5,
+      fill: "#FFFFFF",
+      stroke: color,
+      "stroke-width": 2.5,
+    });
+    const tip = svgNode("title");
+    const localTime = c.pt.timestamp ? new Date(c.pt.timestamp).toLocaleString() : "—";
+    tip.textContent = `${localTime} · Risk ${c.pt.risk_score}/100 (${c.pt.findings_total} findings)`;
+    dot.appendChild(tip);
+    svg.appendChild(dot);
+
+    // Score annotation above dot (limit clutter if many points)
+    if (points.length <= 12 || idx === 0 || idx === points.length - 1 || idx % 2 === 0) {
+      const valTxt = svgNode("text", {
+        x: c.x.toFixed(1),
+        y: Math.max(12, c.y - 9).toFixed(1),
+        "text-anchor": "middle",
+        fill: "#0F1B2D",
+        "font-size": "10",
+        "font-weight": "700",
+      });
+      valTxt.textContent = String(c.pt.risk_score);
+      svg.appendChild(valTxt);
+    }
+
+    // X-axis date ticks (start, middle, end or all if <= 6)
+    const showTick =
+      points.length <= 6 ||
+      idx === 0 ||
+      idx === points.length - 1 ||
+      idx === Math.floor(points.length / 2);
+    if (showTick) {
+      const xLbl = svgNode("text", {
+        x: c.x.toFixed(1),
+        y: height - 10,
+        "text-anchor": idx === 0 ? "start" : idx === points.length - 1 ? "end" : "middle",
+        fill: "#5B6B80",
+        "font-size": "10",
+      });
+      xLbl.textContent = formatTrendDateLabel(c.pt.timestamp, multiDay);
+      svg.appendChild(xLbl);
+    }
+  });
+
+  el.riskTrendWrap.appendChild(svg);
 }
 
 function renderCategoryBars(findings) {
@@ -1687,6 +1980,359 @@ async function runComparison() {
   }
 }
 
+function formatLocalTime(isoStr) {
+  if (!isoStr) return "—";
+  const d = new Date(isoStr);
+  if (Number.isNaN(d.getTime())) return String(isoStr);
+  return d.toLocaleString();
+}
+
+const WEEKDAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+function convertLocalScheduleToUtc(freq, localTimeStr, localDayVal) {
+  const parts = String(localTimeStr || "02:00").split(":");
+  const lh = Math.max(0, Math.min(23, Number(parts[0]) || 0));
+  const lm = Math.max(0, Math.min(59, Number(parts[1]) || 0));
+  const now = new Date();
+  const baseDay = Number(localDayVal);
+  const targetLocalDow = Number.isInteger(baseDay) ? baseDay : now.getDay();
+  const diffDays = (targetLocalDow - now.getDay() + 7) % 7;
+  const localRef = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() + diffDays,
+    lh,
+    lm,
+    0,
+    0
+  );
+  const utcH = String(localRef.getUTCHours()).padStart(2, "0");
+  const utcM = String(localRef.getUTCMinutes()).padStart(2, "0");
+  return {
+    time_utc: `${utcH}:${utcM}`,
+    day_of_week: freq === "weekly" ? localRef.getUTCDay() : null,
+  };
+}
+
+function formatUtcScheduleInLocal(sched) {
+  const parts = String(sched.time_utc || "00:00").split(":");
+  const uh = Number(parts[0]) || 0;
+  const um = Number(parts[1]) || 0;
+  const now = new Date();
+  let ref;
+  if (sched.frequency === "weekly" && Number.isInteger(sched.day_of_week)) {
+    const diff = (sched.day_of_week - now.getUTCDay() + 7) % 7;
+    ref = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + diff, uh, um, 0));
+    const localTime = ref.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    return `Weekly · ${WEEKDAY_NAMES[ref.getDay()]} ${localTime} (UTC ${sched.time_utc})`;
+  }
+  ref = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), uh, um, 0));
+  const localTime = ref.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  return `Daily · ${localTime} (UTC ${sched.time_utc})`;
+}
+
+function updateSchedUtcPreview() {
+  if (!el.schedUtcPreview || !el.schedFreqSelect || !el.schedTimeInput) return;
+  const freq = el.schedFreqSelect.value;
+  const conv = convertLocalScheduleToUtc(
+    freq,
+    el.schedTimeInput.value,
+    el.schedDaySelect ? el.schedDaySelect.value : 0
+  );
+  const utcDayLabel =
+    freq === "weekly" && conv.day_of_week !== null ? ` (${WEEKDAY_NAMES[conv.day_of_week]} UTC)` : " UTC";
+  el.schedUtcPreview.textContent = `Stored in Postgres as: ${freq.toUpperCase()} ${conv.time_utc}${utcDayLabel}`;
+}
+
+function updateScheduleRoleAccess(authInfo) {
+  const isAdmin = (authInfo && authInfo.role) === "admin";
+  if (el.scheduleRoleNote) {
+    el.scheduleRoleNote.classList.toggle("hidden", isAdmin);
+    if (!isAdmin) {
+      el.scheduleRoleNote.textContent = "Admin role required to create, pause, or delete scan schedules.";
+    }
+  }
+  if (el.createScheduleBtn) el.createScheduleBtn.disabled = !isAdmin;
+}
+
+function populateScheduleAgentSelect(agents) {
+  if (!el.schedAgentSelect) return;
+  const prev = el.schedAgentSelect.value;
+  el.schedAgentSelect.innerHTML = "";
+  if (!agents.length) {
+    const opt = createNode("option", "", "No LAN agent enrolled");
+    opt.value = "";
+    el.schedAgentSelect.appendChild(opt);
+    return;
+  }
+  agents.forEach((a) => {
+    const opt = createNode("option", "", `${a.name} (${a.online ? "ONLINE" : "OFFLINE"})`);
+    opt.value = a.agent_id;
+    el.schedAgentSelect.appendChild(opt);
+  });
+  if (prev && agents.some((a) => a.agent_id === prev)) {
+    el.schedAgentSelect.value = prev;
+  } else {
+    el.schedAgentSelect.value = (agents.find((a) => a.online) || agents[0]).agent_id;
+  }
+}
+
+async function loadSchedules() {
+  if (!el.schedulesTbody) return;
+  try {
+    const data = await fetchJson("/api/schedules");
+    renderSchedulesTable(data.schedules || []);
+  } catch (err) {
+    console.error("Failed to load schedules:", err);
+  }
+}
+
+function renderSchedulesTable(schedules) {
+  if (!el.schedulesTbody) return;
+  el.schedulesTbody.innerHTML = "";
+  if (!schedules.length) {
+    const tr = createNode("tr");
+    const td = createNode("td", "empty-muted", "No scheduled scans configured yet.");
+    td.colSpan = 7;
+    tr.appendChild(td);
+    el.schedulesTbody.appendChild(tr);
+    return;
+  }
+  const isAdmin = state.authInfo?.role === "admin";
+  schedules.forEach((s) => {
+    const tr = createNode("tr");
+
+    const nameTd = createNode("td");
+    nameTd.appendChild(createNode("strong", "", s.name));
+    nameTd.appendChild(createNode("div", "field-help mono", `${s.target} · ${s.profile}`));
+    tr.appendChild(nameTd);
+
+    tr.appendChild(createNode("td", "", s.agent_name || s.agent_id));
+    tr.appendChild(createNode("td", "mono", formatUtcScheduleInLocal(s)));
+
+    const confTd = createNode("td");
+    confTd.appendChild(createNode("div", "mono", s.confirmed_by || "—"));
+    confTd.appendChild(createNode("div", "field-help", formatLocalTime(s.confirmed_at)));
+    tr.appendChild(confTd);
+
+    const nextTd = createNode("td");
+    nextTd.appendChild(createNode("span", `badge ${s.paused ? "badge-informational" : "badge-pass"}`, s.paused ? "PAUSED" : "ACTIVE"));
+    nextTd.appendChild(createNode("div", "field-help mono", s.paused ? "Paused" : formatLocalTime(s.next_run_at)));
+    tr.appendChild(nextTd);
+
+    const lastTd = createNode("td");
+    lastTd.appendChild(createNode("div", "mono", s.last_run_status || "never"));
+    if (s.last_run_at) {
+      lastTd.appendChild(createNode("div", "field-help", formatLocalTime(s.last_run_at)));
+    }
+    if (s.last_error) {
+      lastTd.appendChild(createNode("div", "field-help", s.last_error));
+    }
+    tr.appendChild(lastTd);
+
+    const actTd = createNode("td");
+    const wrap = createNode("div", "btn-row");
+    const toggleBtn = createNode("button", "btn btn-secondary btn-sm", s.paused ? "Resume" : "Pause");
+    toggleBtn.type = "button";
+    toggleBtn.disabled = !isAdmin;
+    toggleBtn.addEventListener("click", async () => {
+      try {
+        await fetchJson(`/api/schedules/${encodeURIComponent(s.schedule_id)}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ paused: !s.paused }),
+        });
+        await loadSchedules();
+      } catch (err) {
+        if (el.scheduleMsg) {
+          el.scheduleMsg.className = "error-box";
+          el.scheduleMsg.textContent = err.message;
+        }
+      }
+    });
+
+    const delBtn = createNode("button", "btn btn-outline btn-sm", "Delete");
+    delBtn.type = "button";
+    delBtn.disabled = !isAdmin;
+    delBtn.addEventListener("click", async () => {
+      try {
+        await fetchJson(`/api/schedules/${encodeURIComponent(s.schedule_id)}`, { method: "DELETE" });
+        await loadSchedules();
+      } catch (err) {
+        if (el.scheduleMsg) {
+          el.scheduleMsg.className = "error-box";
+          el.scheduleMsg.textContent = err.message;
+        }
+      }
+    });
+
+    wrap.appendChild(toggleBtn);
+    wrap.appendChild(delBtn);
+    actTd.appendChild(wrap);
+    tr.appendChild(actTd);
+    el.schedulesTbody.appendChild(tr);
+  });
+}
+
+async function loadAlerts() {
+  if (!el.alertsContainer) return;
+  try {
+    const data = await fetchJson("/api/alerts");
+    renderAlerts(data.alerts || [], data.unread_count || 0);
+  } catch (err) {
+    console.error("Failed to load alerts:", err);
+  }
+}
+
+function renderAlerts(alertList, unreadCount) {
+  if (el.navBadgeAlerts) {
+    el.navBadgeAlerts.textContent = String(unreadCount);
+  }
+  if (el.alertsTopBanner) {
+    const showBanner = unreadCount > 0 && !state.demoMode;
+    el.alertsTopBanner.classList.toggle("hidden", !showBanner);
+    if (showBanner) {
+      const top = alertList.find((a) => !a.acknowledged) || alertList[0];
+      if (el.alertsBannerTitle) {
+        el.alertsBannerTitle.textContent = `${unreadCount} unread alert(s)`;
+      }
+      if (el.alertsBannerSub && top) {
+        el.alertsBannerSub.textContent = `${top.title} (${formatLocalTime(top.created_at)})`;
+      }
+    }
+  }
+
+  if (!el.alertsContainer) return;
+  el.alertsContainer.innerHTML = "";
+  if (!alertList.length) {
+    el.alertsContainer.appendChild(createNode("div", "empty-muted", "No schedule or delta alerts recorded yet."));
+    return;
+  }
+
+  alertList.forEach((a) => {
+    const sevCls = a.severity === "critical" || a.severity === "high" || a.severity === "medium" ? a.severity : "info";
+    const card = createNode("div", `alert-card sev-${sevCls}${a.acknowledged ? "" : " unread"}`);
+    const body = createNode("div", "alert-card-body");
+
+    const meta = createNode("div", "alert-card-meta");
+    meta.appendChild(createNode("span", `badge badge-${sevCls === "info" ? "informational" : sevCls}`, a.severity));
+    meta.appendChild(createNode("span", "pill pill-neutral mono", a.alert_type));
+    if (a.target) meta.appendChild(createNode("span", "pill pill-accent mono", a.target));
+    meta.appendChild(createNode("span", "field-help", formatLocalTime(a.created_at)));
+
+    body.appendChild(meta);
+    body.appendChild(createNode("div", "alert-card-title", a.title));
+    body.appendChild(createNode("div", "alert-card-msg", a.message));
+    card.appendChild(body);
+
+    const actions = createNode("div", "btn-row");
+    if (a.scan_id) {
+      const openBtn = createNode("button", "btn btn-secondary btn-sm", "Open Scan");
+      openBtn.type = "button";
+      openBtn.addEventListener("click", async () => {
+        await selectScan(a.scan_id);
+        switchView("findings");
+      });
+      actions.appendChild(openBtn);
+    }
+    if (!a.acknowledged) {
+      const ackBtn = createNode("button", "btn btn-outline btn-sm", "Acknowledge");
+      ackBtn.type = "button";
+      ackBtn.addEventListener("click", async () => {
+        await fetchJson("/api/alerts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ alert_id: a.alert_id }),
+        });
+        await loadAlerts();
+      });
+      actions.appendChild(ackBtn);
+    }
+    card.appendChild(actions);
+    el.alertsContainer.appendChild(card);
+  });
+}
+
+if (el.schedFreqSelect) {
+  el.schedFreqSelect.addEventListener("change", () => {
+    const isWeekly = el.schedFreqSelect.value === "weekly";
+    if (el.schedDayGroup) el.schedDayGroup.classList.toggle("hidden", !isWeekly);
+    updateSchedUtcPreview();
+  });
+}
+if (el.schedProfileSelect) {
+  el.schedProfileSelect.addEventListener("change", () => {
+    if (el.schedCustomPortsGroup) {
+      el.schedCustomPortsGroup.classList.toggle("hidden", el.schedProfileSelect.value !== "custom");
+    }
+  });
+}
+if (el.schedTimeInput) el.schedTimeInput.addEventListener("input", updateSchedUtcPreview);
+if (el.schedDaySelect) el.schedDaySelect.addEventListener("change", updateSchedUtcPreview);
+updateSchedUtcPreview();
+
+if (el.scheduleForm) {
+  el.scheduleForm.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    if (el.scheduleMsg) el.scheduleMsg.className = "hidden";
+    const freq = el.schedFreqSelect.value;
+    const conv = convertLocalScheduleToUtc(
+      freq,
+      el.schedTimeInput.value,
+      el.schedDaySelect ? el.schedDaySelect.value : 0
+    );
+    const payload = {
+      name: el.schedNameInput.value.trim(),
+      agent_id: el.schedAgentSelect.value,
+      target: el.schedTargetInput.value.trim(),
+      profile: el.schedProfileSelect.value,
+      custom_ports: el.schedCustomPortsInput ? el.schedCustomPortsInput.value.trim() : "",
+      frequency: freq,
+      time_utc: conv.time_utc,
+      day_of_week: conv.day_of_week,
+      authorized_owner: el.schedOwnerInput.value.trim(),
+      use_nmap: Boolean(el.schedNmapCheckbox?.checked),
+      authorization_confirmed: Boolean(el.schedAuthCheckbox?.checked),
+    };
+    try {
+      await fetchJson("/api/schedules", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      el.schedNameInput.value = "";
+      el.schedTargetInput.value = "";
+      if (el.schedAuthCheckbox) el.schedAuthCheckbox.checked = false;
+      if (el.scheduleMsg) {
+        el.scheduleMsg.className = "success-box";
+        el.scheduleMsg.textContent = "Schedule saved (times stored in UTC).";
+      }
+      await loadSchedules();
+    } catch (err) {
+      if (el.scheduleMsg) {
+        el.scheduleMsg.className = "error-box";
+        el.scheduleMsg.textContent = err.message;
+      }
+    }
+  });
+}
+
+if (el.refreshSchedulesBtn) el.refreshSchedulesBtn.addEventListener("click", () => loadSchedules());
+if (el.refreshAlertsBtn) el.refreshAlertsBtn.addEventListener("click", () => loadAlerts());
+if (el.openAlertsViewBtn) {
+  el.openAlertsViewBtn.addEventListener("click", () => switchView("schedules"));
+}
+const ackAllHandler = async () => {
+  await fetchJson("/api/alerts", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "acknowledge_all" }),
+  }).catch(() => ({}));
+  await loadAlerts();
+};
+if (el.ackAllAlertsBtn) el.ackAllAlertsBtn.addEventListener("click", ackAllHandler);
+if (el.ackAllBannerBtn) el.ackAllBannerBtn.addEventListener("click", ackAllHandler);
+
 // Navigation & UI Event Wiring
 document.querySelectorAll(".nav-item").forEach((btn) => {
   btn.addEventListener("click", () => {
@@ -1912,6 +2558,10 @@ el.cancelScanBtn.addEventListener("click", async () => {
   }
 });
 
+if (el.trendSeriesSelect) {
+  el.trendSeriesSelect.addEventListener("change", () => renderRiskTrendChart(state.history));
+}
+
 el.refreshHistoryBtn.addEventListener("click", () => loadHistory());
 el.runCompareBtn.addEventListener("click", () => runComparison());
 
@@ -1930,6 +2580,12 @@ el.exportHtmlBtn.addEventListener("click", () => {
   if (state.demoMode || !state.activeScanId) return;
   window.location.href = `/api/scans/${encodeURIComponent(state.activeScanId)}/export/html`;
 });
+if (el.exportPdfBtn) {
+  el.exportPdfBtn.addEventListener("click", () => {
+    if (state.demoMode || !state.activeScanId) return;
+    window.location.href = `/api/scans/${encodeURIComponent(state.activeScanId)}/export/pdf`;
+  });
+}
 el.previewHtmlBtn.addEventListener("click", () => {
   if (state.demoMode || !state.activeScanId) return;
   window.open(`/api/scans/${encodeURIComponent(state.activeScanId)}/export/html?inline=1`, "_blank", "noopener");

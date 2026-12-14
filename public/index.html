@@ -98,6 +98,16 @@
           <span class="nav-label">Threat Intel &amp; AI</span>
           <span id="nav-badge-intel" class="nav-pill">API</span>
         </button>
+
+        <button type="button" class="nav-item" data-view="schedules" role="tab" aria-selected="false">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/>
+            </svg>
+          </span>
+          <span class="nav-label">Schedules &amp; Alerts</span>
+          <span id="nav-badge-alerts" class="nav-pill">0</span>
+        </button>
       </nav>
 
       <div class="rail-footer">
@@ -127,6 +137,7 @@
         <div id="context-actions" class="context-actions hidden">
           <button id="export-json-btn" type="button" class="btn btn-secondary" disabled>Export JSON</button>
           <button id="export-html-btn" type="button" class="btn btn-secondary" disabled>Export HTML</button>
+          <button id="export-pdf-btn" type="button" class="btn btn-secondary" disabled>Export PDF</button>
           <button id="preview-html-btn" type="button" class="btn btn-outline" disabled>Open Report</button>
         </div>
       </header>
@@ -139,6 +150,19 @@
           <span class="demo-banner-note">Read-only preview — not saved to history, exported, or sent externally.</span>
         </div>
         <button id="exit-demo-btn" type="button" class="btn btn-secondary btn-sm">Exit demo</button>
+      </div>
+
+      <!-- In-App Scheduled Scan & Delta Alerts Banner -->
+      <div id="alerts-top-banner" class="alert-top-banner hidden" role="alert">
+        <div class="demo-banner-left">
+          <span class="badge badge-high">ALERT</span>
+          <strong id="alerts-banner-title">Scheduled scan alerts</strong>
+          <span id="alerts-banner-sub" class="demo-banner-note"></span>
+        </div>
+        <div class="btn-row">
+          <button id="open-alerts-view-btn" type="button" class="btn btn-secondary btn-sm">View Alerts</button>
+          <button id="ack-all-banner-btn" type="button" class="btn btn-outline btn-sm">Mark All Read</button>
+        </div>
       </div>
 
       <!-- Live Progress Strip (Visible only while running) -->
@@ -234,6 +258,23 @@
             <div id="category-bars" class="category-bars">
               <div class="empty-muted">Run or select an assessment to visualize finding categories.</div>
             </div>
+          </div>
+        </div>
+
+        <!-- Risk Score Trend Chart -->
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>Risk Score Trend</h2>
+              <p class="panel-subtitle">Completed scans matched strictly by identical target and port profile.</p>
+            </div>
+            <div class="trend-controls">
+              <select id="trend-series-select" class="trend-select" aria-label="Target and profile trend series"></select>
+              <span id="trend-delta-pill" class="pill pill-neutral hidden"></span>
+            </div>
+          </div>
+          <div id="risk-trend-wrap" class="risk-trend-wrap">
+            <div class="empty-muted">Run at least 2 completed scans with the same target and profile to plot risk score trends over time.</div>
           </div>
         </div>
 
@@ -765,6 +806,159 @@
           </div>
         </div>
       </section>
+
+      <!-- VIEW 8: SCHEDULED SCANS & ALERTS -->
+      <section id="view-schedules" class="view-pane">
+        <!-- In-App Alerts Panel -->
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>In-App Schedule &amp; Change Alerts</h2>
+              <p class="panel-subtitle">New devices, newly opened ports, new critical/high findings, and missed offline runs (shown in your local time).</p>
+            </div>
+            <div class="btn-row">
+              <button id="refresh-alerts-btn" type="button" class="btn btn-secondary btn-sm">Refresh</button>
+              <button id="ack-all-alerts-btn" type="button" class="btn btn-outline btn-sm">Mark All Read</button>
+            </div>
+          </div>
+          <div id="alerts-container" class="alerts-list">
+            <div class="empty-muted">No alerts recorded yet.</div>
+          </div>
+        </div>
+
+        <div class="scan-workspace-grid">
+          <!-- Create Schedule (Admin Only) -->
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>Create Scheduled Scan</h2>
+                <p class="panel-subtitle">Netlify cron queues jobs on schedule for your LAN Agent (times stored in UTC, displayed locally).</p>
+              </div>
+              <span class="pill pill-accent">Admin Only</span>
+            </div>
+
+            <div id="schedule-role-note" class="error-box hidden"></div>
+
+            <form id="schedule-form" class="scan-form-layout" novalidate>
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="sched-name-input">Schedule Name</label>
+                  <input id="sched-name-input" type="text" placeholder="e.g. Nightly Office Subnet Audit" maxlength="80" />
+                </div>
+                <div class="form-group">
+                  <label for="sched-agent-select">Assigned LAN Agent</label>
+                  <select id="sched-agent-select">
+                    <option value="">Select an enrolled LAN Agent...</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="sched-target-input">Target Network or Host</label>
+                  <input id="sched-target-input" type="text" placeholder="e.g. 127.0.0.1 or 192.168.1.0/24" autocomplete="off" required />
+                </div>
+                <div class="form-group">
+                  <label for="sched-profile-select">TCP Port Scan Profile</label>
+                  <select id="sched-profile-select">
+                    <option value="quick">Quick (20 common ports)</option>
+                    <option value="standard">Standard (48 service ports)</option>
+                    <option value="comprehensive">Comprehensive (114 ports)</option>
+                    <option value="extended">Extended Enterprise (243 ports)</option>
+                    <option value="custom">Custom Ports / Ranges</option>
+                  </select>
+                </div>
+              </div>
+
+              <div id="sched-custom-ports-group" class="form-group hidden">
+                <label for="sched-custom-ports-input">Custom TCP Ports / Ranges</label>
+                <input id="sched-custom-ports-input" type="text" placeholder="e.g. 22, 80, 443, 8080" autocomplete="off" />
+              </div>
+
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="sched-freq-select">Frequency</label>
+                  <select id="sched-freq-select">
+                    <option value="daily">Daily</option>
+                    <option value="weekly">Weekly</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="sched-time-input">Run Time (Your Local Time)</label>
+                  <input id="sched-time-input" type="time" value="02:00" required />
+                </div>
+              </div>
+
+              <div id="sched-day-group" class="form-group hidden">
+                <label for="sched-day-select">Day of Week (Your Local Time)</label>
+                <select id="sched-day-select">
+                  <option value="0">Sunday</option>
+                  <option value="1">Monday</option>
+                  <option value="2">Tuesday</option>
+                  <option value="3">Wednesday</option>
+                  <option value="4">Thursday</option>
+                  <option value="5">Friday</option>
+                  <option value="6">Saturday</option>
+                </select>
+              </div>
+
+              <small id="sched-utc-preview" class="field-help mono"></small>
+
+              <div class="form-group">
+                <label for="sched-owner-input">Authorized Owner / Reference</label>
+                <input id="sched-owner-input" type="text" placeholder="e.g. Home Lab / IT Security" maxlength="120" />
+              </div>
+
+              <label class="option-tile checkbox-row" for="sched-nmap-checkbox">
+                <input id="sched-nmap-checkbox" type="checkbox" />
+                <span>Use Nmap integration on LAN Agent (when available)</span>
+              </label>
+
+              <div class="auth-gate">
+                <label class="checkbox-row" for="sched-auth-checkbox">
+                  <input id="sched-auth-checkbox" type="checkbox" required />
+                  <span>
+                    <strong>Authorization Required:</strong> I confirm I own or have explicit written permission
+                    for recurring audits of this target. My username and confirmation timestamp will be recorded.
+                  </span>
+                </label>
+              </div>
+
+              <div id="schedule-msg" class="hidden"></div>
+
+              <div class="btn-row">
+                <button id="create-schedule-btn" type="submit" class="btn btn-primary">Create Schedule</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Active & Paused Schedules Table -->
+          <div class="panel">
+            <div class="panel-head">
+              <h2>Configured Schedules</h2>
+              <button id="refresh-schedules-btn" type="button" class="btn btn-secondary btn-sm">Refresh</button>
+            </div>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Schedule &amp; Target</th>
+                    <th>Agent</th>
+                    <th>Cadence (Local)</th>
+                    <th>Confirmed By</th>
+                    <th>Next Run (Local)</th>
+                    <th>Last Run</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="schedules-tbody">
+                  <tr><td colspan="7" class="empty-muted">No scheduled scans configured yet.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
   </div>
 
@@ -866,6 +1060,7 @@
     </form>
   </aside>
 
+  <script src="/js/riskTrend.js"></script>
   <script src="/js/app.js"></script>
 </body>
 </html>

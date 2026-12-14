@@ -536,6 +536,73 @@ pre,
   color: var(--text-muted);
 }
 
+.alert-top-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  background: #FFF7ED;
+  border: 1px solid #FED7AA;
+  border-left: 4px solid var(--sev-high);
+  border-radius: 10px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  color: var(--text);
+}
+
+.alerts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.alert-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--border-strong);
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+
+.alert-card.unread {
+  background: var(--surface);
+}
+
+.alert-card.sev-critical { border-left-color: var(--sev-critical); }
+.alert-card.sev-high { border-left-color: var(--sev-high); }
+.alert-card.sev-medium { border-left-color: var(--sev-medium); }
+.alert-card.sev-info { border-left-color: var(--sev-low); }
+
+.alert-card-body {
+  flex: 1 1 320px;
+}
+
+.alert-card-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 5px;
+}
+
+.alert-card-title {
+  font-weight: 700;
+  color: var(--text);
+  font-size: 13.5px;
+  margin-bottom: 3px;
+}
+
+.alert-card-msg {
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+
 .preset-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -734,6 +801,31 @@ pre,
   gap: 12px;
 }
 
+.trend-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.trend-select {
+  width: auto;
+  min-width: 220px;
+  max-width: 100%;
+  font-size: 12.5px;
+  padding: 6px 10px;
+}
+
+.risk-trend-wrap {
+  width: 100%;
+}
+
+.risk-trend-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
 .cat-row {
   display: flex;
   flex-direction: column;
@@ -836,6 +928,7 @@ pre,
 input[type="text"],
 input[type="search"],
 input[type="password"],
+input[type="time"],
 select {
   width: 100%;
   background: var(--surface);
