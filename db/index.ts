@@ -35,7 +35,6 @@ const DDL_STATEMENTS = [
     authorization_confirmed BOOLEAN NOT NULL DEFAULT FALSE,
     authorized_owner TEXT NOT NULL DEFAULT '',
     agent_id TEXT NOT NULL DEFAULT '',
-    schedule_id TEXT NOT NULL DEFAULT '',
     created_by TEXT NOT NULL DEFAULT '',
     progress INTEGER NOT NULL DEFAULT 0,
     current_stage TEXT NOT NULL DEFAULT 'queued',
@@ -101,46 +100,6 @@ const DDL_STATEMENTS = [
   )`,
   `CREATE INDEX IF NOT EXISTS idx_devices_scan_id ON devices(scan_id)`,
   `CREATE INDEX IF NOT EXISTS idx_findings_scan_id ON findings(scan_id)`,
-  `ALTER TABLE scans ADD COLUMN IF NOT EXISTS schedule_id TEXT NOT NULL DEFAULT ''`,
-  `CREATE TABLE IF NOT EXISTS scan_schedules (
-    schedule_id TEXT PRIMARY KEY,
-    name TEXT NOT NULL,
-    agent_id TEXT NOT NULL,
-    target TEXT NOT NULL,
-    profile TEXT NOT NULL,
-    custom_ports TEXT NOT NULL DEFAULT '',
-    use_nmap BOOLEAN NOT NULL DEFAULT FALSE,
-    frequency TEXT NOT NULL,
-    time_utc TEXT NOT NULL,
-    day_of_week INTEGER,
-    paused BOOLEAN NOT NULL DEFAULT FALSE,
-    authorization_confirmed BOOLEAN NOT NULL DEFAULT FALSE,
-    authorized_owner TEXT NOT NULL DEFAULT '',
-    confirmed_by TEXT NOT NULL,
-    confirmed_at TEXT NOT NULL,
-    created_by TEXT NOT NULL,
-    created_at TEXT NOT NULL,
-    next_run_at TEXT NOT NULL,
-    last_run_at TEXT,
-    last_run_status TEXT NOT NULL DEFAULT 'never',
-    last_scan_id TEXT,
-    last_error TEXT
-  )`,
-  `CREATE TABLE IF NOT EXISTS alerts (
-    alert_id TEXT PRIMARY KEY,
-    schedule_id TEXT,
-    scan_id TEXT,
-    baseline_scan_id TEXT,
-    alert_type TEXT NOT NULL,
-    severity TEXT NOT NULL,
-    target TEXT NOT NULL DEFAULT '',
-    profile TEXT NOT NULL DEFAULT '',
-    title TEXT NOT NULL,
-    message TEXT NOT NULL,
-    acknowledged BOOLEAN NOT NULL DEFAULT FALSE,
-    created_at TEXT NOT NULL
-  )`,
-  `CREATE INDEX IF NOT EXISTS idx_alerts_created_at ON alerts(created_at)`,
   `CREATE TABLE IF NOT EXISTS login_rate_limits (
     rate_key TEXT PRIMARY KEY,
     attempts_json JSONB NOT NULL DEFAULT '[]'::jsonb,
@@ -237,7 +196,6 @@ export interface ApiScanRecord {
   authorization_confirmed: boolean;
   authorized_owner: string;
   agent_id: string;
-  schedule_id?: string;
   created_by: string;
   progress: number;
   current_stage: string;
@@ -292,7 +250,6 @@ export async function saveScan(scan: ApiScanRecord): Promise<void> {
       authorizationConfirmed: scan.authorization_confirmed,
       authorizedOwner: scan.authorized_owner,
       agentId: scan.agent_id,
-      scheduleId: scan.schedule_id || "",
       createdBy: scan.created_by,
       progress: scan.progress,
       currentStage: scan.current_stage,
@@ -313,7 +270,6 @@ export async function saveScan(scan: ApiScanRecord): Promise<void> {
         authorizationConfirmed: scan.authorization_confirmed,
         authorizedOwner: scan.authorized_owner,
         agentId: scan.agent_id,
-        scheduleId: scan.schedule_id || "",
         createdBy: scan.created_by,
         progress: scan.progress,
         currentStage: scan.current_stage,
@@ -403,7 +359,6 @@ export async function getScan(scanId: string): Promise<ApiScanRecord | null> {
     authorization_confirmed: s.authorizationConfirmed,
     authorized_owner: s.authorizedOwner,
     agent_id: s.agentId,
-    schedule_id: s.scheduleId || "",
     created_by: s.createdBy,
     progress: s.progress,
     current_stage: s.currentStage,

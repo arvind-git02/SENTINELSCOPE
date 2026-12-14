@@ -14,18 +14,16 @@ SENTINELSCOPE separates global web access from private local network scanning:
 ## Architecture Overview
 
 - `public/` — Static dashboard UI (`index.html`, `login.html`, CSS, client JS including `riskTrend.js`, SVG icon, `manifest.json`)
-- `netlify/functions/` — TypeScript serverless REST API endpoints (`/api/*`) + Netlify Scheduled Function (`scheduled-scanner.ts` running every 15 minutes)
+- `netlify/functions/` — TypeScript serverless REST API endpoints (`/api/*`)
 - `db/schema.ts` — Drizzle ORM Postgres schema for **Netlify Database**:
-  - `scans` (assessment metadata, summary, logs, check matrix, optional `schedule_id`)
+  - `scans` (assessment metadata, summary, logs, check matrix)
   - `devices` (discovered LAN hosts, MAC/OUI vendor, open ports JSONB)
   - `findings` (severity-ordered security findings and remediations)
   - `users` (bcrypt-hashed `admin` and `analyst` accounts)
   - `agents` (enrolled LAN agents with SHA-256 `ssk_` token hashes and live heartbeat info)
   - `app_settings` (cloud settings and queued agent job parameters)
-  - `scan_schedules` (daily/weekly UTC schedules, operator authorization audit trail `confirmed_by` / `confirmed_at`)
-  - `alerts` (missed offline runs, new devices, newly opened ports, new critical/high findings)
   - `login_rate_limits` (Postgres-backed login failure tracking: 5 failed attempts per username + IP in 15 minutes)
-- `lib/` — Auth/session signing & rate limiting (`auth.ts`), validators (`validators.ts`), risk scoring (`risk.ts`), scan comparison (`diff.ts`), HTML/JSON reports (`reports.ts`), PDF report generation (`pdfReport.ts`), scheduled scan runner & alerts (`schedules.ts`), threat intel (`threatIntel.ts`), and Netlify AI Gateway client (`aiGuide.ts`)
+- `lib/` — Auth/session signing & rate limiting (`auth.ts`), validators (`validators.ts`), risk scoring (`risk.ts`), scan comparison (`diff.ts`), HTML/JSON reports (`reports.ts`), PDF report generation (`pdfReport.ts`), threat intel (`threatIntel.ts`), and Netlify AI Gateway client (`aiGuide.ts`)
 - `lan-agent/` — Standalone Windows / Linux / macOS Python LAN agent (`agent.py`, `sentinelscope/agent/`, `sentinelscope/scanner/`, `sentinelscope/analysis/`)
 
 ---
@@ -35,7 +33,6 @@ SENTINELSCOPE separates global web access from private local network scanning:
 - **Auth & Health:** `GET /api/health`, `GET /api/auth/status`, `POST /api/auth/login` (with Postgres 5/15m rate limit + `Retry-After`), `POST /api/auth/logout`
 - **Users & Agents:** `GET/POST /api/users`, `POST /api/users/change-password`, `DELETE /api/users/:username`, `GET/POST /api/agents`, `DELETE /api/agents/:agentId`, `POST /api/agent/heartbeat`, `POST /api/agent/jobs/:scanId/update`
 - **Scans & Reports:** `GET/POST /api/scans`, `GET/DELETE /api/scans/:scanId`, `POST /api/scans/:scanId/cancel`, `GET /api/scans/compare`, `GET /api/scans/:scanId/export/json`, `GET /api/scans/:scanId/export/html`, `GET /api/scans/:scanId/export/pdf`
-- **Schedules & Alerts:** `GET/POST /api/schedules`, `PATCH/DELETE /api/schedules/:scheduleId`, `GET/POST /api/alerts`, plus `scheduled-scanner` cron (`*/15 * * * *`)
 - **Threat Intel & AI:** `GET /api/integrations/status`, `POST /api/integrations/settings`, `POST /api/threat-intel/lookup`, `POST /api/scans/:scanId/virustotal-enrich`, `POST /api/assistant/chat`
 
 ---

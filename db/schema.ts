@@ -61,7 +61,6 @@ export const scans = pgTable("scans", {
   authorizationConfirmed: boolean("authorization_confirmed").notNull().default(false),
   authorizedOwner: text("authorized_owner").notNull().default(""),
   agentId: text("agent_id").notNull().default(""),
-  scheduleId: text("schedule_id").notNull().default(""),
   createdBy: text("created_by").notNull().default(""),
   progress: integer("progress").notNull().default(0),
   currentStage: text("current_stage").notNull().default("queued"),
@@ -142,50 +141,6 @@ export const agents = pgTable("agents", {
   lastSeenAt: text("last_seen_at"),
   createdAt: text("created_at").notNull(),
 });
-
-export const scanSchedules = pgTable("scan_schedules", {
-  scheduleId: text("schedule_id").primaryKey(),
-  name: text("name").notNull(),
-  agentId: text("agent_id").notNull(),
-  target: text("target").notNull(),
-  profile: text("profile").notNull(),
-  customPorts: text("custom_ports").notNull().default(""),
-  useNmap: boolean("use_nmap").notNull().default(false),
-  frequency: text("frequency").notNull(),
-  timeUtc: text("time_utc").notNull(),
-  dayOfWeek: integer("day_of_week"),
-  paused: boolean("paused").notNull().default(false),
-  authorizationConfirmed: boolean("authorization_confirmed").notNull().default(false),
-  authorizedOwner: text("authorized_owner").notNull().default(""),
-  confirmedBy: text("confirmed_by").notNull(),
-  confirmedAt: text("confirmed_at").notNull(),
-  createdBy: text("created_by").notNull(),
-  createdAt: text("created_at").notNull(),
-  nextRunAt: text("next_run_at").notNull(),
-  lastRunAt: text("last_run_at"),
-  lastRunStatus: text("last_run_status").notNull().default("never"),
-  lastScanId: text("last_scan_id"),
-  lastError: text("last_error"),
-});
-
-export const alerts = pgTable(
-  "alerts",
-  {
-    alertId: text("alert_id").primaryKey(),
-    scheduleId: text("schedule_id"),
-    scanId: text("scan_id"),
-    baselineScanId: text("baseline_scan_id"),
-    alertType: text("alert_type").notNull(),
-    severity: text("severity").notNull(),
-    target: text("target").notNull().default(""),
-    profile: text("profile").notNull().default(""),
-    title: text("title").notNull(),
-    message: text("message").notNull(),
-    acknowledged: boolean("acknowledged").notNull().default(false),
-    createdAt: text("created_at").notNull(),
-  },
-  (t) => [index("idx_alerts_created_at").on(t.createdAt)]
-);
 
 export const loginRateLimits = pgTable("login_rate_limits", {
   rateKey: text("rate_key").primaryKey(),

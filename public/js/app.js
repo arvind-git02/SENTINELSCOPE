@@ -31,8 +31,6 @@ const el = {
   navBadgeFindings: document.getElementById("nav-badge-findings"),
   navBadgeHistory: document.getElementById("nav-badge-history"),
   navBadgeAuth: document.getElementById("nav-badge-auth"),
-  navBadgeIntel: document.getElementById("nav-badge-intel"),
-  navBadgeAlerts: document.getElementById("nav-badge-alerts"),
   navRail: document.querySelector(".nav-rail"),
   mobileMenuBtn: document.getElementById("mobile-menu-btn"),
   logoutBtn: document.getElementById("logout-btn"),
@@ -47,34 +45,6 @@ const el = {
   demoBanner: document.getElementById("demo-mode-banner"),
   loadDemoBtn: document.getElementById("load-demo-btn"),
   exitDemoBtn: document.getElementById("exit-demo-btn"),
-  alertsTopBanner: document.getElementById("alerts-top-banner"),
-  alertsBannerTitle: document.getElementById("alerts-banner-title"),
-  alertsBannerSub: document.getElementById("alerts-banner-sub"),
-  openAlertsViewBtn: document.getElementById("open-alerts-view-btn"),
-  ackAllBannerBtn: document.getElementById("ack-all-banner-btn"),
-  alertsContainer: document.getElementById("alerts-container"),
-  refreshAlertsBtn: document.getElementById("refresh-alerts-btn"),
-  ackAllAlertsBtn: document.getElementById("ack-all-alerts-btn"),
-  scheduleRoleNote: document.getElementById("schedule-role-note"),
-  scheduleForm: document.getElementById("schedule-form"),
-  schedNameInput: document.getElementById("sched-name-input"),
-  schedAgentSelect: document.getElementById("sched-agent-select"),
-  schedTargetInput: document.getElementById("sched-target-input"),
-  schedProfileSelect: document.getElementById("sched-profile-select"),
-  schedCustomPortsGroup: document.getElementById("sched-custom-ports-group"),
-  schedCustomPortsInput: document.getElementById("sched-custom-ports-input"),
-  schedFreqSelect: document.getElementById("sched-freq-select"),
-  schedTimeInput: document.getElementById("sched-time-input"),
-  schedDayGroup: document.getElementById("sched-day-group"),
-  schedDaySelect: document.getElementById("sched-day-select"),
-  schedUtcPreview: document.getElementById("sched-utc-preview"),
-  schedOwnerInput: document.getElementById("sched-owner-input"),
-  schedNmapCheckbox: document.getElementById("sched-nmap-checkbox"),
-  schedAuthCheckbox: document.getElementById("sched-auth-checkbox"),
-  scheduleMsg: document.getElementById("schedule-msg"),
-  createScheduleBtn: document.getElementById("create-schedule-btn"),
-  refreshSchedulesBtn: document.getElementById("refresh-schedules-btn"),
-  schedulesTbody: document.getElementById("schedules-tbody"),
   globalProgress: document.getElementById("global-progress-strip"),
   globalProgressStage: document.getElementById("global-progress-stage"),
   globalProgressPct: document.getElementById("global-progress-pct"),
@@ -248,7 +218,6 @@ const VIEW_TITLES = {
   history: "History & Diff",
   remote: "Cloud & LAN Agents",
   intel: "Threat Intel & AI",
-  schedules: "Schedules & Alerts",
 };
 
 function switchView(viewName) {
@@ -306,15 +275,7 @@ async function loadCloudBootstrap() {
     }
 
     updateRemoteAccessUi(authInfo);
-    updateScheduleRoleAccess(authInfo);
-    await Promise.all([
-      loadAgents(),
-      loadUsers(),
-      loadIntegrationsStatus(),
-      loadHistory(),
-      loadSchedules(),
-      loadAlerts(),
-    ]);
+    await Promise.all([loadAgents(), loadUsers(), loadIntegrationsStatus(), loadHistory()]);
   } catch (err) {
     console.error("Failed to initialize cloud session:", err);
   }
@@ -578,7 +539,6 @@ function populateScannerNodes(agents) {
     }
   }
   updateSelectedNodeHints();
-  populateScheduleAgentSelect(agents);
 }
 
 function updateSelectedNodeHints() {
@@ -806,7 +766,6 @@ function populateCompareSelects(scans) {
 function setDemoBannerVisible(visible) {
   if (el.demoBanner) el.demoBanner.classList.toggle("hidden", !visible);
   if (el.loadDemoBtn) el.loadDemoBtn.disabled = Boolean(visible);
-  if (el.alertsTopBanner && visible) el.alertsTopBanner.classList.add("hidden");
 }
 
 function buildDemoSampleScan() {
@@ -1003,7 +962,6 @@ async function exitDemoMode() {
   }
   populateTrendSeriesSelect(state.history);
   renderRiskTrendChart(state.history);
-  await loadAlerts();
 }
 
 function resetWorkspace() {
@@ -1048,7 +1006,6 @@ function resetWorkspace() {
   renderCheckMatrix([]);
   populateTrendSeriesSelect(state.history);
   renderRiskTrendChart(state.history);
-  loadAlerts();
 }
 
 async function selectScan(scanId) {
@@ -1081,7 +1038,7 @@ function startPolling(scanId) {
       renderScan(data.scan);
       if (!["running", "queued", "cancelling"].includes(data.scan.status)) {
         stopPolling();
-        await Promise.all([loadHistory(), loadAlerts(), loadSchedules()]);
+        await loadHistory();
       }
     } catch (err) {
       errorCount += 1;
@@ -1979,359 +1936,6 @@ async function runComparison() {
     el.compareResults.appendChild(createNode("div", "error-box", err.message));
   }
 }
-
-function formatLocalTime(isoStr) {
-  if (!isoStr) return "—";
-  const d = new Date(isoStr);
-  if (Number.isNaN(d.getTime())) return String(isoStr);
-  return d.toLocaleString();
-}
-
-const WEEKDAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-
-function convertLocalScheduleToUtc(freq, localTimeStr, localDayVal) {
-  const parts = String(localTimeStr || "02:00").split(":");
-  const lh = Math.max(0, Math.min(23, Number(parts[0]) || 0));
-  const lm = Math.max(0, Math.min(59, Number(parts[1]) || 0));
-  const now = new Date();
-  const baseDay = Number(localDayVal);
-  const targetLocalDow = Number.isInteger(baseDay) ? baseDay : now.getDay();
-  const diffDays = (targetLocalDow - now.getDay() + 7) % 7;
-  const localRef = new Date(
-    now.getFullYear(),
-    now.getMonth(),
-    now.getDate() + diffDays,
-    lh,
-    lm,
-    0,
-    0
-  );
-  const utcH = String(localRef.getUTCHours()).padStart(2, "0");
-  const utcM = String(localRef.getUTCMinutes()).padStart(2, "0");
-  return {
-    time_utc: `${utcH}:${utcM}`,
-    day_of_week: freq === "weekly" ? localRef.getUTCDay() : null,
-  };
-}
-
-function formatUtcScheduleInLocal(sched) {
-  const parts = String(sched.time_utc || "00:00").split(":");
-  const uh = Number(parts[0]) || 0;
-  const um = Number(parts[1]) || 0;
-  const now = new Date();
-  let ref;
-  if (sched.frequency === "weekly" && Number.isInteger(sched.day_of_week)) {
-    const diff = (sched.day_of_week - now.getUTCDay() + 7) % 7;
-    ref = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + diff, uh, um, 0));
-    const localTime = ref.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    return `Weekly · ${WEEKDAY_NAMES[ref.getDay()]} ${localTime} (UTC ${sched.time_utc})`;
-  }
-  ref = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), uh, um, 0));
-  const localTime = ref.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  return `Daily · ${localTime} (UTC ${sched.time_utc})`;
-}
-
-function updateSchedUtcPreview() {
-  if (!el.schedUtcPreview || !el.schedFreqSelect || !el.schedTimeInput) return;
-  const freq = el.schedFreqSelect.value;
-  const conv = convertLocalScheduleToUtc(
-    freq,
-    el.schedTimeInput.value,
-    el.schedDaySelect ? el.schedDaySelect.value : 0
-  );
-  const utcDayLabel =
-    freq === "weekly" && conv.day_of_week !== null ? ` (${WEEKDAY_NAMES[conv.day_of_week]} UTC)` : " UTC";
-  el.schedUtcPreview.textContent = `Stored in Postgres as: ${freq.toUpperCase()} ${conv.time_utc}${utcDayLabel}`;
-}
-
-function updateScheduleRoleAccess(authInfo) {
-  const isAdmin = (authInfo && authInfo.role) === "admin";
-  if (el.scheduleRoleNote) {
-    el.scheduleRoleNote.classList.toggle("hidden", isAdmin);
-    if (!isAdmin) {
-      el.scheduleRoleNote.textContent = "Admin role required to create, pause, or delete scan schedules.";
-    }
-  }
-  if (el.createScheduleBtn) el.createScheduleBtn.disabled = !isAdmin;
-}
-
-function populateScheduleAgentSelect(agents) {
-  if (!el.schedAgentSelect) return;
-  const prev = el.schedAgentSelect.value;
-  el.schedAgentSelect.innerHTML = "";
-  if (!agents.length) {
-    const opt = createNode("option", "", "No LAN agent enrolled");
-    opt.value = "";
-    el.schedAgentSelect.appendChild(opt);
-    return;
-  }
-  agents.forEach((a) => {
-    const opt = createNode("option", "", `${a.name} (${a.online ? "ONLINE" : "OFFLINE"})`);
-    opt.value = a.agent_id;
-    el.schedAgentSelect.appendChild(opt);
-  });
-  if (prev && agents.some((a) => a.agent_id === prev)) {
-    el.schedAgentSelect.value = prev;
-  } else {
-    el.schedAgentSelect.value = (agents.find((a) => a.online) || agents[0]).agent_id;
-  }
-}
-
-async function loadSchedules() {
-  if (!el.schedulesTbody) return;
-  try {
-    const data = await fetchJson("/api/schedules");
-    renderSchedulesTable(data.schedules || []);
-  } catch (err) {
-    console.error("Failed to load schedules:", err);
-  }
-}
-
-function renderSchedulesTable(schedules) {
-  if (!el.schedulesTbody) return;
-  el.schedulesTbody.innerHTML = "";
-  if (!schedules.length) {
-    const tr = createNode("tr");
-    const td = createNode("td", "empty-muted", "No scheduled scans configured yet.");
-    td.colSpan = 7;
-    tr.appendChild(td);
-    el.schedulesTbody.appendChild(tr);
-    return;
-  }
-  const isAdmin = state.authInfo?.role === "admin";
-  schedules.forEach((s) => {
-    const tr = createNode("tr");
-
-    const nameTd = createNode("td");
-    nameTd.appendChild(createNode("strong", "", s.name));
-    nameTd.appendChild(createNode("div", "field-help mono", `${s.target} · ${s.profile}`));
-    tr.appendChild(nameTd);
-
-    tr.appendChild(createNode("td", "", s.agent_name || s.agent_id));
-    tr.appendChild(createNode("td", "mono", formatUtcScheduleInLocal(s)));
-
-    const confTd = createNode("td");
-    confTd.appendChild(createNode("div", "mono", s.confirmed_by || "—"));
-    confTd.appendChild(createNode("div", "field-help", formatLocalTime(s.confirmed_at)));
-    tr.appendChild(confTd);
-
-    const nextTd = createNode("td");
-    nextTd.appendChild(createNode("span", `badge ${s.paused ? "badge-informational" : "badge-pass"}`, s.paused ? "PAUSED" : "ACTIVE"));
-    nextTd.appendChild(createNode("div", "field-help mono", s.paused ? "Paused" : formatLocalTime(s.next_run_at)));
-    tr.appendChild(nextTd);
-
-    const lastTd = createNode("td");
-    lastTd.appendChild(createNode("div", "mono", s.last_run_status || "never"));
-    if (s.last_run_at) {
-      lastTd.appendChild(createNode("div", "field-help", formatLocalTime(s.last_run_at)));
-    }
-    if (s.last_error) {
-      lastTd.appendChild(createNode("div", "field-help", s.last_error));
-    }
-    tr.appendChild(lastTd);
-
-    const actTd = createNode("td");
-    const wrap = createNode("div", "btn-row");
-    const toggleBtn = createNode("button", "btn btn-secondary btn-sm", s.paused ? "Resume" : "Pause");
-    toggleBtn.type = "button";
-    toggleBtn.disabled = !isAdmin;
-    toggleBtn.addEventListener("click", async () => {
-      try {
-        await fetchJson(`/api/schedules/${encodeURIComponent(s.schedule_id)}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ paused: !s.paused }),
-        });
-        await loadSchedules();
-      } catch (err) {
-        if (el.scheduleMsg) {
-          el.scheduleMsg.className = "error-box";
-          el.scheduleMsg.textContent = err.message;
-        }
-      }
-    });
-
-    const delBtn = createNode("button", "btn btn-outline btn-sm", "Delete");
-    delBtn.type = "button";
-    delBtn.disabled = !isAdmin;
-    delBtn.addEventListener("click", async () => {
-      try {
-        await fetchJson(`/api/schedules/${encodeURIComponent(s.schedule_id)}`, { method: "DELETE" });
-        await loadSchedules();
-      } catch (err) {
-        if (el.scheduleMsg) {
-          el.scheduleMsg.className = "error-box";
-          el.scheduleMsg.textContent = err.message;
-        }
-      }
-    });
-
-    wrap.appendChild(toggleBtn);
-    wrap.appendChild(delBtn);
-    actTd.appendChild(wrap);
-    tr.appendChild(actTd);
-    el.schedulesTbody.appendChild(tr);
-  });
-}
-
-async function loadAlerts() {
-  if (!el.alertsContainer) return;
-  try {
-    const data = await fetchJson("/api/alerts");
-    renderAlerts(data.alerts || [], data.unread_count || 0);
-  } catch (err) {
-    console.error("Failed to load alerts:", err);
-  }
-}
-
-function renderAlerts(alertList, unreadCount) {
-  if (el.navBadgeAlerts) {
-    el.navBadgeAlerts.textContent = String(unreadCount);
-  }
-  if (el.alertsTopBanner) {
-    const showBanner = unreadCount > 0 && !state.demoMode;
-    el.alertsTopBanner.classList.toggle("hidden", !showBanner);
-    if (showBanner) {
-      const top = alertList.find((a) => !a.acknowledged) || alertList[0];
-      if (el.alertsBannerTitle) {
-        el.alertsBannerTitle.textContent = `${unreadCount} unread alert(s)`;
-      }
-      if (el.alertsBannerSub && top) {
-        el.alertsBannerSub.textContent = `${top.title} (${formatLocalTime(top.created_at)})`;
-      }
-    }
-  }
-
-  if (!el.alertsContainer) return;
-  el.alertsContainer.innerHTML = "";
-  if (!alertList.length) {
-    el.alertsContainer.appendChild(createNode("div", "empty-muted", "No schedule or delta alerts recorded yet."));
-    return;
-  }
-
-  alertList.forEach((a) => {
-    const sevCls = a.severity === "critical" || a.severity === "high" || a.severity === "medium" ? a.severity : "info";
-    const card = createNode("div", `alert-card sev-${sevCls}${a.acknowledged ? "" : " unread"}`);
-    const body = createNode("div", "alert-card-body");
-
-    const meta = createNode("div", "alert-card-meta");
-    meta.appendChild(createNode("span", `badge badge-${sevCls === "info" ? "informational" : sevCls}`, a.severity));
-    meta.appendChild(createNode("span", "pill pill-neutral mono", a.alert_type));
-    if (a.target) meta.appendChild(createNode("span", "pill pill-accent mono", a.target));
-    meta.appendChild(createNode("span", "field-help", formatLocalTime(a.created_at)));
-
-    body.appendChild(meta);
-    body.appendChild(createNode("div", "alert-card-title", a.title));
-    body.appendChild(createNode("div", "alert-card-msg", a.message));
-    card.appendChild(body);
-
-    const actions = createNode("div", "btn-row");
-    if (a.scan_id) {
-      const openBtn = createNode("button", "btn btn-secondary btn-sm", "Open Scan");
-      openBtn.type = "button";
-      openBtn.addEventListener("click", async () => {
-        await selectScan(a.scan_id);
-        switchView("findings");
-      });
-      actions.appendChild(openBtn);
-    }
-    if (!a.acknowledged) {
-      const ackBtn = createNode("button", "btn btn-outline btn-sm", "Acknowledge");
-      ackBtn.type = "button";
-      ackBtn.addEventListener("click", async () => {
-        await fetchJson("/api/alerts", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ alert_id: a.alert_id }),
-        });
-        await loadAlerts();
-      });
-      actions.appendChild(ackBtn);
-    }
-    card.appendChild(actions);
-    el.alertsContainer.appendChild(card);
-  });
-}
-
-if (el.schedFreqSelect) {
-  el.schedFreqSelect.addEventListener("change", () => {
-    const isWeekly = el.schedFreqSelect.value === "weekly";
-    if (el.schedDayGroup) el.schedDayGroup.classList.toggle("hidden", !isWeekly);
-    updateSchedUtcPreview();
-  });
-}
-if (el.schedProfileSelect) {
-  el.schedProfileSelect.addEventListener("change", () => {
-    if (el.schedCustomPortsGroup) {
-      el.schedCustomPortsGroup.classList.toggle("hidden", el.schedProfileSelect.value !== "custom");
-    }
-  });
-}
-if (el.schedTimeInput) el.schedTimeInput.addEventListener("input", updateSchedUtcPreview);
-if (el.schedDaySelect) el.schedDaySelect.addEventListener("change", updateSchedUtcPreview);
-updateSchedUtcPreview();
-
-if (el.scheduleForm) {
-  el.scheduleForm.addEventListener("submit", async (ev) => {
-    ev.preventDefault();
-    if (el.scheduleMsg) el.scheduleMsg.className = "hidden";
-    const freq = el.schedFreqSelect.value;
-    const conv = convertLocalScheduleToUtc(
-      freq,
-      el.schedTimeInput.value,
-      el.schedDaySelect ? el.schedDaySelect.value : 0
-    );
-    const payload = {
-      name: el.schedNameInput.value.trim(),
-      agent_id: el.schedAgentSelect.value,
-      target: el.schedTargetInput.value.trim(),
-      profile: el.schedProfileSelect.value,
-      custom_ports: el.schedCustomPortsInput ? el.schedCustomPortsInput.value.trim() : "",
-      frequency: freq,
-      time_utc: conv.time_utc,
-      day_of_week: conv.day_of_week,
-      authorized_owner: el.schedOwnerInput.value.trim(),
-      use_nmap: Boolean(el.schedNmapCheckbox?.checked),
-      authorization_confirmed: Boolean(el.schedAuthCheckbox?.checked),
-    };
-    try {
-      await fetchJson("/api/schedules", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      el.schedNameInput.value = "";
-      el.schedTargetInput.value = "";
-      if (el.schedAuthCheckbox) el.schedAuthCheckbox.checked = false;
-      if (el.scheduleMsg) {
-        el.scheduleMsg.className = "success-box";
-        el.scheduleMsg.textContent = "Schedule saved (times stored in UTC).";
-      }
-      await loadSchedules();
-    } catch (err) {
-      if (el.scheduleMsg) {
-        el.scheduleMsg.className = "error-box";
-        el.scheduleMsg.textContent = err.message;
-      }
-    }
-  });
-}
-
-if (el.refreshSchedulesBtn) el.refreshSchedulesBtn.addEventListener("click", () => loadSchedules());
-if (el.refreshAlertsBtn) el.refreshAlertsBtn.addEventListener("click", () => loadAlerts());
-if (el.openAlertsViewBtn) {
-  el.openAlertsViewBtn.addEventListener("click", () => switchView("schedules"));
-}
-const ackAllHandler = async () => {
-  await fetchJson("/api/alerts", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ action: "acknowledge_all" }),
-  }).catch(() => ({}));
-  await loadAlerts();
-};
-if (el.ackAllAlertsBtn) el.ackAllAlertsBtn.addEventListener("click", ackAllHandler);
-if (el.ackAllBannerBtn) el.ackAllBannerBtn.addEventListener("click", ackAllHandler);
 
 // Navigation & UI Event Wiring
 document.querySelectorAll(".nav-item").forEach((btn) => {

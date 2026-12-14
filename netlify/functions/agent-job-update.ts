@@ -2,7 +2,6 @@ import type { Config, Context } from "@netlify/functions";
 import { getScan, saveScan, type ApiDevice, type ApiFinding } from "../../db";
 import { authenticateAgent } from "../../lib/auth";
 import { errorResponse, jsonResponse, readJsonBody } from "../../lib/http";
-import { recordAlertsForCompletedScan } from "../../lib/schedules";
 
 export default async function handler(req: Request, context: Context): Promise<Response> {
   if (req.method !== "POST") {
@@ -64,9 +63,6 @@ export default async function handler(req: Request, context: Context): Promise<R
   }
 
   await saveScan(rec);
-  if (rec.status === "completed") {
-    await recordAlertsForCompletedScan(rec);
-  }
   return jsonResponse({ ok: true, status: rec.status });
 }
 
