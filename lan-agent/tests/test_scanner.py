@@ -4,7 +4,7 @@ import socket
 import threading
 
 from sentinelscope.models import Device, PortResult
-from sentinelscope.scanner.discovery import discover_devices, refine_device_fingerprint
+from sentinelscope.scanner.discovery import discover_devices, parse_arp_table_output, refine_device_fingerprint
 from sentinelscope.scanner.nmap_integration import parse_nmap_xml
 from sentinelscope.scanner.oui import lookup_mac_vendor
 from sentinelscope.scanner.port_scanner import (
@@ -113,3 +113,17 @@ def test_oui_vendor_and_device_fingerprint():
     )
     refine_device_fingerprint(dev)
     assert "Windows" in dev.os_guess
+
+
+def test_parse_arp_table_windows_linux_and_macos():
+    win_sample = "  192.168.1.1           aa-bb-cc-dd-ee-ff     dynamic\n"
+    linux_arp = "? (192.168.1.10) at 11:22:33:44:55:66 [ether] on eth0\n"
+    linux_neigh = "192.168.1.20 dev wlan0 lladdr 00:50:56:aa:bb:cc REACHABLE\n"
+    macos_arp = "router.local (10.0.0.1) at a:b:c:d:e:f on en0 ifscope [ethernet]\n"
+
+    combined = win_sample + linux_arp + linux_neigh + macos_arp
+    parsed = parse_arp_table_output(combined)
+    assert parsed["192.168.1.1"] == "AA:BB:CC:DD:EE:FF"
+    assert parsed["192.168.1.10"] == "11:22:33:44:55:66"
+    assert parsed["192.168.1.20"] == "00:50:56:AA:BB:CC"
+    assert parsed["10.0.0.1"] == "0A:0B:0C:0D:0E:0F"

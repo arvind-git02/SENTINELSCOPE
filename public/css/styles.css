@@ -1518,6 +1518,31 @@ select:focus {
   font-size: 13px;
 }
 
+.generated-code-stack {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.agent-cmd-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}
+
+.cmd-os-label {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+  margin-right: 8px;
+}
+
 .wrap-row {
   flex-wrap: wrap;
 }

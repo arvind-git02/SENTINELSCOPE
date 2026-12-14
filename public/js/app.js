@@ -105,7 +105,9 @@ const el = {
   agentNameInput: document.getElementById("agent-name-input"),
   agentEnrollResult: document.getElementById("agent-enroll-result"),
   agentCliCmd: document.getElementById("agent-cli-cmd"),
+  agentCliPosixCmd: document.getElementById("agent-cli-posix-cmd"),
   copyAgentCmdBtn: document.getElementById("copy-agent-cmd-btn"),
+  copyAgentPosixBtn: document.getElementById("copy-agent-posix-btn"),
   agentError: document.getElementById("agent-error"),
   agentsTbody: document.getElementById("agents-tbody"),
   currentUserPill: document.getElementById("current-user-pill"),
@@ -238,7 +240,7 @@ const CLOUD_AUTHORIZED_NOTICE =
 
 const CLOUD_SCOPE_LIMITATIONS = [
   "Intended only for networks and systems that the user owns or has explicit permission to assess.",
-  "Private LAN scanning executes solely through your authorized Windows LAN Agent connecting outbound over HTTPS.",
+  "Private LAN scanning executes solely through your authorized LAN Agent (Windows, Linux, or macOS) connecting outbound over HTTPS.",
   "Focuses on selected TCP services and common configuration, TLS, and HTTP security header checks.",
   "An open port or detected service is not automatically a vulnerability; validate findings in context.",
 ];
@@ -475,7 +477,7 @@ function updateRemoteAccessUi(info) {
 
   if (el.wsgiPill) el.wsgiPill.textContent = "Netlify Cloud Mode · Functions + Postgres";
   if (el.lanUrlText) {
-    el.lanUrlText.textContent = "Enroll a Windows LAN agent on the left to scan private subnets from Netlify.";
+    el.lanUrlText.textContent = "Enroll a LAN agent (Windows, Linux, or macOS) on the left to scan private subnets from Netlify.";
   }
 }
 
@@ -1553,7 +1555,11 @@ if (el.agentEnrollForm) {
       });
       const ag = res.agent;
       el.agentNameInput.value = "";
-      el.agentCliCmd.textContent = `python agent.py --server ${window.location.origin} --agent-id ${ag.agent_id} --token ${ag.token}`;
+      const baseArgs = `agent.py --server ${window.location.origin} --agent-id ${ag.agent_id} --token ${ag.token}`;
+      el.agentCliCmd.textContent = `python ${baseArgs}`;
+      if (el.agentCliPosixCmd) {
+        el.agentCliPosixCmd.textContent = `python3 ${baseArgs}`;
+      }
       el.agentEnrollResult.classList.remove("hidden");
       await loadAgents();
     } catch (err) {
@@ -1563,17 +1569,21 @@ if (el.agentEnrollForm) {
   });
 }
 
-if (el.copyAgentCmdBtn) {
-  el.copyAgentCmdBtn.addEventListener("click", async () => {
+function wireCopyBtn(btn, sourceEl) {
+  if (!btn || !sourceEl) return;
+  btn.addEventListener("click", async () => {
     try {
-      await navigator.clipboard.writeText(el.agentCliCmd.textContent || "");
-      el.copyAgentCmdBtn.textContent = "Copied";
-      setTimeout(() => { el.copyAgentCmdBtn.textContent = "Copy"; }, 1500);
+      await navigator.clipboard.writeText(sourceEl.textContent || "");
+      btn.textContent = "Copied";
+      setTimeout(() => { btn.textContent = "Copy"; }, 1500);
     } catch {
-      el.copyAgentCmdBtn.textContent = "Select & Ctrl+C";
+      btn.textContent = "Select & Ctrl+C";
     }
   });
 }
+
+wireCopyBtn(el.copyAgentCmdBtn, el.agentCliCmd);
+wireCopyBtn(el.copyAgentPosixBtn, el.agentCliPosixCmd);
 
 if (el.createUserForm) {
   el.createUserForm.addEventListener("submit", async (ev) => {

@@ -1,4 +1,4 @@
-"""Module 1: Network Discovery for Windows 10/11 authorized local networks."""
+"""Module 1: Cross-platform Network Discovery (Windows / Linux / macOS) for authorized local networks."""
 
 from __future__ import annotations
 
@@ -17,35 +17,59 @@ from sentinelscope.models import Device
 from sentinelscope.scanner.nmap_integration import run_nmap_discovery
 from sentinelscope.scanner.oui import lookup_mac_vendor
 
-_ARP_LINE_RE = re.compile(r"^\s*(\d+\.\d+\.\d+\.\d+)\s+([0-9a-fA-F\-:]{17})\s+", re.MULTILINE)
+_ARP_WIN_RE = re.compile(r"^\s*(\d+\.\d+\.\d+\.\d+)\s+([0-9a-fA-F]{2}(?:[:-][0-9a-fA-F]{2}){5})\s+", re.MULTILINE)
+_ARP_POSIX_RE = re.compile(r"\((\d+\.\d+\.\d+\.\d+)\)\s+at\s+([0-9a-fA-F]{1,2}(?::[0-9a-fA-F]{1,2}){5})\b", re.IGNORECASE)
+_IP_NEIGH_RE = re.compile(r"^\s*(\d+\.\d+\.\d+\.\d+)\s+.*\blladdr\s+([0-9a-fA-F]{2}(?::[0-9a-fA-F]{2}){5})\b", re.MULTILINE)
 _TTL_RE = re.compile(r"ttl[=:](\d+)", re.IGNORECASE)
 _NBT_NAME_RE = re.compile(r"^\s*([A-Za-z0-9\-_]{1,15})\s+<00>\s+UNIQUE", re.MULTILINE)
 
 
-def read_windows_arp_table() -> dict[str, str]:
-    """Read local ARP cache via `arp -a` on Windows to enrich discovered devices with MACs."""
-    try:
-        proc = subprocess.run(
-            ["arp", "-a"],
-            capture_output=True,
-            text=True,
-            timeout=5,
-            shell=False,
-            check=False,
-        )
-    except (OSError, subprocess.SubprocessError):
-        return {}
+def _normalize_mac(raw_mac: str) -> str:
+    parts = re.split(r"[:-]", raw_mac.strip())
+    if len(parts) != 6:
+        return raw_mac.replace("-", ":").upper()
+    return ":".join(p.zfill(2).upper() for p in parts)
 
-    if proc.returncode != 0 or not proc.stdout:
-        return {}
+
+def parse_arp_table_output(raw_text: str) -> dict[str, str]:
+    """Parse `arp -a` or `ip neigh` output across Windows, Linux, and macOS."""
+    mac_map: dict[str, str] = {}
+    for pattern in (_ARP_WIN_RE, _ARP_POSIX_RE, _IP_NEIGH_RE):
+        for match in pattern.finditer(raw_text or ""):
+            ip_str = match.group(1)
+            mac_str = _normalize_mac(match.group(2))
+            if mac_str not in ("FF:FF:FF:FF:FF:FF", "00:00:00:00:00:00"):
+                mac_map[ip_str] = mac_str
+    return mac_map
+
+
+def read_arp_table() -> dict[str, str]:
+    """Read local ARP / neighbor cache on Windows, Linux, or macOS to enrich discovered MACs."""
+    commands = [["arp", "-a"]]
+    if os.name != "nt":
+        commands.append(["ip", "neigh", "show"])
 
     mac_map: dict[str, str] = {}
-    for match in _ARP_LINE_RE.finditer(proc.stdout):
-        ip_str = match.group(1)
-        mac_str = match.group(2).replace("-", ":").upper()
-        if mac_str != "FF:FF:FF:FF:FF:FF":
-            mac_map[ip_str] = mac_str
+    for cmd in commands:
+        try:
+            proc = subprocess.run(
+                cmd,
+                capture_output=True,
+                text=True,
+                timeout=5,
+                shell=False,
+                check=False,
+            )
+            if proc.returncode == 0 and proc.stdout:
+                mac_map.update(parse_arp_table_output(proc.stdout))
+        except (OSError, subprocess.SubprocessError):
+            continue
+        if mac_map:
+            break
     return mac_map
+
+
+read_windows_arp_table = read_arp_table
 
 
 def _infer_os_from_ttl(ttl: int | None) -> str:
@@ -216,7 +240,7 @@ def discover_devices(
                     status="unconfirmed (direct-target)",
                     discovery_method="explicit-target",
                 )
-            arp_map = read_windows_arp_table()
+            arp_map = read_arp_table()
             for ip, dev in discovered.items():
                 if not dev.mac and ip in arp_map:
                     dev.mac = arp_map[ip]
@@ -240,7 +264,7 @@ def discover_devices(
             if dev is not None:
                 discovered[dev.ip] = dev
 
-    arp_map = read_windows_arp_table()
+    arp_map = read_arp_table()
     for ip, dev in discovered.items():
         if not dev.mac and ip in arp_map:
             dev.mac = arp_map[ip]
