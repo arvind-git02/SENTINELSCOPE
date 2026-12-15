@@ -13,27 +13,11 @@ SENTINELSCOPE separates global web access from private local network scanning:
 
 ## Architecture Overview
 
-- `public/` — Static dashboard UI (`index.html`, `login.html`, CSS, client JS including `riskTrend.js`, SVG icon, `manifest.json`)
+- `public/` — Static dashboard UI (`index.html`, `login.html`, CSS, client JS, SVG icon, `manifest.json`)
 - `netlify/functions/` — TypeScript serverless REST API endpoints (`/api/*`)
-- `db/schema.ts` — Drizzle ORM Postgres schema for **Netlify Database**:
-  - `scans` (assessment metadata, summary, logs, check matrix)
-  - `devices` (discovered LAN hosts, MAC/OUI vendor, open ports JSONB)
-  - `findings` (severity-ordered security findings and remediations)
-  - `users` (bcrypt-hashed `admin` and `analyst` accounts)
-  - `agents` (enrolled LAN agents with SHA-256 `ssk_` token hashes and live heartbeat info)
-  - `app_settings` (cloud settings and queued agent job parameters)
-  - `login_rate_limits` (Postgres-backed login failure tracking: 5 failed attempts per username + IP in 15 minutes)
-- `lib/` — Auth/session signing & rate limiting (`auth.ts`), validators (`validators.ts`), risk scoring (`risk.ts`), scan comparison (`diff.ts`), HTML/JSON reports (`reports.ts`), PDF report generation (`pdfReport.ts`), threat intel (`threatIntel.ts`), and Netlify AI Gateway client (`aiGuide.ts`)
-- `lan-agent/` — Standalone Windows / Linux / macOS Python LAN agent (`agent.py`, `sentinelscope/agent/`, `sentinelscope/scanner/`, `sentinelscope/analysis/`)
-
----
-
-## Key Cloud API Endpoints
-
-- **Auth & Health:** `GET /api/health`, `GET /api/auth/status`, `POST /api/auth/login` (with Postgres 5/15m rate limit + `Retry-After`), `POST /api/auth/logout`
-- **Users & Agents:** `GET/POST /api/users`, `POST /api/users/change-password`, `DELETE /api/users/:username`, `GET/POST /api/agents`, `DELETE /api/agents/:agentId`, `POST /api/agent/heartbeat`, `POST /api/agent/jobs/:scanId/update`
-- **Scans & Reports:** `GET/POST /api/scans`, `GET/DELETE /api/scans/:scanId`, `POST /api/scans/:scanId/cancel`, `GET /api/scans/compare`, `GET /api/scans/:scanId/export/json`, `GET /api/scans/:scanId/export/html`, `GET /api/scans/:scanId/export/pdf`
-- **Threat Intel & AI:** `GET /api/integrations/status`, `POST /api/integrations/settings`, `POST /api/threat-intel/lookup`, `POST /api/scans/:scanId/virustotal-enrich`, `POST /api/assistant/chat`
+- `db/schema.ts` — Drizzle ORM Postgres schema for **Netlify Database** (`scans`, `devices`, `findings`, `app_settings`, `users`, `agents`)
+- `lib/` — Auth/session signing, validators, risk scoring, scan comparison, JSON/HTML report generation, threat intel, and Netlify AI Gateway client
+- `lan-agent/` — Standalone Windows Python LAN agent (`agent.py`, `sentinelscope/agent/`, `sentinelscope/scanner/`, `sentinelscope/analysis/`)
 
 ---
 
@@ -44,25 +28,8 @@ SENTINELSCOPE separates global web access from private local network scanning:
    - `SENTINELSCOPE_ADMIN_USER` — initial Admin username (e.g. `admin`)
    - `SENTINELSCOPE_ADMIN_PASSWORD` — initial Admin password (minimum 8 characters)
    - `SENTINELSCOPE_SECRET_KEY` — long random string used to sign `HttpOnly` session cookies
-   - `VIRUSTOTAL_API_KEY` *(optional)* — preconfigured VirusTotal v3 API key for multi-engine AV verdicts (when unset, public feeds via Shodan InternetDB, Google DoH, CIRCL Hashlookup, and live HTTPS checks still run automatically)
-   - `SENTINELSCOPE_AI_MODEL` *(optional)* — default AI Gateway model (defaults to `gpt-4o-mini`; also configurable by Admins via the UI)
+   - `VIRUSTOTAL_API_KEY` *(optional)* — personal VirusTotal v3 API key for multi-engine AV verdicts (when unset, keyless public feeds via Shodan InternetDB, Google DoH, CIRCL Hashlookup, and live HTTPS checks still run automatically)
 3. Deploy the site and sign in at `https://<your-site>.netlify.app/login`.
-
----
-
-## Running Automated Tests
-
-```powershell
-# TypeScript check
-npm run typecheck
-
-# Node unit tests (Demo/Risk Trend, PDF export, Schedules & Alerts, Login Rate Limiting)
-node --test tests/*.test.mjs
-
-# LAN Agent unit & integration tests
-cd lan-agent
-python -m pytest -v
-```
 
 ---
 

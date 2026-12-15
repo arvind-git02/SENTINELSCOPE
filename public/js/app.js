@@ -3,8 +3,6 @@
 const state = {
   activeScanId: null,
   activeScan: null,
-  lastRealScanId: null,
-  demoMode: false,
   history: [],
   systemInfo: null,
   pollTimer: null,
@@ -42,9 +40,6 @@ const el = {
   exportHtmlBtn: document.getElementById("export-html-btn"),
   exportPdfBtn: document.getElementById("export-pdf-btn"),
   previewHtmlBtn: document.getElementById("preview-html-btn"),
-  demoBanner: document.getElementById("demo-mode-banner"),
-  loadDemoBtn: document.getElementById("load-demo-btn"),
-  exitDemoBtn: document.getElementById("exit-demo-btn"),
   globalProgress: document.getElementById("global-progress-strip"),
   globalProgressStage: document.getElementById("global-progress-stage"),
   globalProgressPct: document.getElementById("global-progress-pct"),
@@ -61,9 +56,6 @@ const el = {
   severityDonut: document.getElementById("severity-donut"),
   severityLegend: document.getElementById("severity-legend"),
   categoryBars: document.getElementById("category-bars"),
-  trendSeriesSelect: document.getElementById("trend-series-select"),
-  trendDeltaPill: document.getElementById("trend-delta-pill"),
-  riskTrendWrap: document.getElementById("risk-trend-wrap"),
   priorityQueue: document.getElementById("priority-queue"),
   viewAllFindingsBtn: document.getElementById("view-all-findings-btn"),
   scanForm: document.getElementById("scan-form"),
@@ -114,9 +106,7 @@ const el = {
   agentNameInput: document.getElementById("agent-name-input"),
   agentEnrollResult: document.getElementById("agent-enroll-result"),
   agentCliCmd: document.getElementById("agent-cli-cmd"),
-  agentCliPosixCmd: document.getElementById("agent-cli-posix-cmd"),
   copyAgentCmdBtn: document.getElementById("copy-agent-cmd-btn"),
-  copyAgentPosixBtn: document.getElementById("copy-agent-posix-btn"),
   agentError: document.getElementById("agent-error"),
   agentsTbody: document.getElementById("agents-tbody"),
   currentUserPill: document.getElementById("current-user-pill"),
@@ -249,7 +239,7 @@ const CLOUD_AUTHORIZED_NOTICE =
 
 const CLOUD_SCOPE_LIMITATIONS = [
   "Intended only for networks and systems that the user owns or has explicit permission to assess.",
-  "Private LAN scanning executes solely through your authorized LAN Agent (Windows, Linux, or macOS) connecting outbound over HTTPS.",
+  "Private LAN scanning executes solely through your authorized Windows LAN Agent connecting outbound over HTTPS.",
   "Focuses on selected TCP services and common configuration, TLS, and HTTP security header checks.",
   "An open port or detected service is not automatically a vulnerability; validate findings in context.",
 ];
@@ -486,7 +476,7 @@ function updateRemoteAccessUi(info) {
 
   if (el.wsgiPill) el.wsgiPill.textContent = "Netlify Cloud Mode · Functions + Postgres";
   if (el.lanUrlText) {
-    el.lanUrlText.textContent = "Enroll a LAN agent (Windows, Linux, or macOS) on the left to scan private subnets from Netlify.";
+    el.lanUrlText.textContent = "Enroll a Windows LAN agent on the left to scan private subnets from Netlify.";
   }
 }
 
@@ -664,8 +654,6 @@ async function loadHistory() {
     el.navBadgeHistory.textContent = String(scans.length);
     renderHistoryTable(scans);
     populateCompareSelects(scans);
-    populateTrendSeriesSelect(scans);
-    renderRiskTrendChart(scans);
 
     if (!state.activeScanId && scans.length > 0) {
       await selectScan(scans[0].scan_id);
@@ -763,211 +751,8 @@ function populateCompareSelects(scans) {
   }
 }
 
-function setDemoBannerVisible(visible) {
-  if (el.demoBanner) el.demoBanner.classList.toggle("hidden", !visible);
-  if (el.loadDemoBtn) el.loadDemoBtn.disabled = Boolean(visible);
-}
-
-function buildDemoSampleScan() {
-  return {
-    is_demo: true,
-    scan_id: "demo-sample-scan",
-    target: "192.168.50.0/24 (Sample LAN)",
-    profile: "standard",
-    status: "completed",
-    created_at: new Date().toISOString(),
-    completed_at: new Date().toISOString(),
-    duration_seconds: 18.4,
-    engine: "demo-static",
-    authorization_confirmed: true,
-    authorized_owner: "Sample Demonstration",
-    progress: 100,
-    current_stage: "Sample demonstration loaded (not a real scan).",
-    summary: {
-      devices_scanned: 16,
-      devices_reachable: 3,
-      open_ports_total: 7,
-      findings_total: 5,
-      severity_counts: { critical: 0, high: 2, medium: 2, low: 1, informational: 0 },
-      risk_score: 46,
-      posture_rating: "Elevated Risk",
-    },
-    activity_log: [
-      { time: "00:00:01", level: "info", stage: "demo", message: "SAMPLE DATA - not a real scan. Loaded static preview telemetry." },
-      { time: "00:00:04", level: "success", stage: "discovery", message: "Sample discovery: 3 simulated LAN hosts mapped." },
-      { time: "00:00:11", level: "info", stage: "ports", message: "Sample port inventory: 7 simulated open TCP ports loaded." },
-      { time: "00:00:18", level: "warn", stage: "analysis", message: "Sample risk score: 46/100 (Elevated Risk). Read-only demonstration." },
-    ],
-    check_matrix: [
-      { check_id: "SVC-SMB", check_name: "SMB Exposure Check", category: "Service Exposure", host_ip: "192.168.50.10", port: 445, status: "fail", detail: "Simulated SMBv2/v3 file sharing reachable on sample workstation." },
-      { check_id: "SVC-RDP", check_name: "RDP Scope Check", category: "Remote Admin", host_ip: "192.168.50.10", port: 3389, status: "fail", detail: "Simulated Remote Desktop listener reachable on sample LAN interface." },
-      { check_id: "HTTP-HSTS", check_name: "HSTS Header Check", category: "Web Security", host_ip: "192.168.50.25", port: 8443, status: "warn", detail: "Sample web console missing Strict-Transport-Security header." },
-      { check_id: "TLS-PROTO", check_name: "TLS Protocol Version", category: "TLS Security", host_ip: "192.168.50.25", port: 8443, status: "pass", detail: "Sample endpoint negotiated TLS 1.3." },
-    ],
-    devices: [
-      {
-        ip: "192.168.50.1",
-        hostname: "sample-gateway.local",
-        mac: "00:1B:21:AA:BB:01",
-        vendor: "Sample Network Gateway",
-        os_guess: "Linux / Embedded Router (TTL 64)",
-        status: "reachable",
-        discovery_method: "demo-static",
-        latency_ms: 1.8,
-        host_risk_score: 7,
-        host_posture: "Low Exposure",
-        port_state_counts: { open: 2, closed: 46, filtered: 0 },
-        ports: [
-          { port: 53, protocol: "tcp", state: "open", service: "domain", product: "dnsmasq", version: "2.89", banner: "" },
-          { port: 80, protocol: "tcp", state: "open", service: "http", product: "lighttpd", version: "1.4", banner: "HTTP/1.1 200 OK" },
-        ],
-      },
-      {
-        ip: "192.168.50.10",
-        hostname: "sample-workstation",
-        mac: "00:15:5D:10:20:30",
-        vendor: "Sample Workstation NIC",
-        os_guess: "Windows 11 (Sample)",
-        status: "reachable",
-        discovery_method: "demo-static",
-        latency_ms: 0.9,
-        host_risk_score: 30,
-        host_posture: "Elevated Risk",
-        port_state_counts: { open: 3, closed: 45, filtered: 0 },
-        ports: [
-          { port: 135, protocol: "tcp", state: "open", service: "msrpc", product: "Microsoft RPC", version: "", banner: "" },
-          { port: 445, protocol: "tcp", state: "open", service: "microsoft-ds", product: "SMB", version: "", banner: "" },
-          { port: 3389, protocol: "tcp", state: "open", service: "ms-wbt-server", product: "RDP", version: "", banner: "" },
-        ],
-      },
-      {
-        ip: "192.168.50.25",
-        hostname: "sample-app-host.local",
-        mac: "00:50:56:44:55:66",
-        vendor: "Sample Hypervisor NIC",
-        os_guess: "Linux (Ubuntu Sample)",
-        status: "reachable",
-        discovery_method: "demo-static",
-        latency_ms: 2.3,
-        host_risk_score: 9,
-        host_posture: "Low Exposure",
-        port_state_counts: { open: 2, closed: 46, filtered: 0 },
-        ports: [
-          { port: 22, protocol: "tcp", state: "open", service: "ssh", product: "OpenSSH", version: "9.6", banner: "SSH-2.0-OpenSSH_9.6" },
-          { port: 8443, protocol: "tcp", state: "open", service: "https-alt", product: "nginx", version: "1.24", banner: "HTTP/1.1 200 OK" },
-        ],
-      },
-    ],
-    findings: [
-      {
-        finding_id: "DEMO-0001",
-        rule_id: "SVC-SMB-01",
-        title: "Windows SMB File Sharing Exposed on LAN (Port 445)",
-        severity: "high",
-        category: "Service Exposure",
-        host_ip: "192.168.50.10",
-        port: 445,
-        protocol: "tcp",
-        service: "microsoft-ds",
-        description: "Sample finding: SMB service is reachable across the local subnet.",
-        evidence: "Sample TCP 445 open on 192.168.50.10.",
-        remediation: "Restrict inbound TCP 445 in Windows Defender Firewall to trusted management hosts or disable unneeded file sharing.",
-        context_note: "SAMPLE DATA - not a real scan.",
-      },
-      {
-        finding_id: "DEMO-0002",
-        rule_id: "SVC-RDP-01",
-        title: "Remote Desktop (RDP) Reachable on Subnet (Port 3389)",
-        severity: "high",
-        category: "Remote Admin",
-        host_ip: "192.168.50.10",
-        port: 3389,
-        protocol: "tcp",
-        service: "ms-wbt-server",
-        description: "Sample finding: Remote Desktop is exposed to the entire private subnet.",
-        evidence: "Sample TCP 3389 open on 192.168.50.10.",
-        remediation: "Enforce Network Level Authentication (NLA) and restrict firewall scope to authorized admin IPs.",
-        context_note: "SAMPLE DATA - not a real scan.",
-      },
-      {
-        finding_id: "DEMO-0003",
-        rule_id: "SVC-HTTP-01",
-        title: "Unencrypted Admin Web Interface (Port 80)",
-        severity: "medium",
-        category: "Service Exposure",
-        host_ip: "192.168.50.1",
-        port: 80,
-        protocol: "tcp",
-        service: "http",
-        description: "Sample finding: Router admin portal serves HTTP without HTTPS redirect.",
-        evidence: "Sample HTTP/1.1 200 OK on 192.168.50.1:80.",
-        remediation: "Enable HTTPS management on the gateway and disable plain HTTP access.",
-        context_note: "SAMPLE DATA - not a real scan.",
-      },
-      {
-        finding_id: "DEMO-0004",
-        rule_id: "HTTP-HDR-HSTS",
-        title: "Missing Strict-Transport-Security (HSTS) Header",
-        severity: "medium",
-        category: "Web Security",
-        host_ip: "192.168.50.25",
-        port: 8443,
-        protocol: "tcp",
-        service: "https-alt",
-        description: "Sample finding: Internal HTTPS console does not emit HSTS header.",
-        evidence: "Strict-Transport-Security header absent on 192.168.50.25:8443.",
-        remediation: "Configure nginx to return Strict-Transport-Security: max-age=31536000; includeSubDomains.",
-        context_note: "SAMPLE DATA - not a real scan.",
-      },
-      {
-        finding_id: "DEMO-0005",
-        rule_id: "SVC-SSH-01",
-        title: "SSH Service Detected (Protocol v2)",
-        severity: "low",
-        category: "Remote Admin",
-        host_ip: "192.168.50.25",
-        port: 22,
-        protocol: "tcp",
-        service: "ssh",
-        description: "Sample finding: OpenSSH server reachable on LAN.",
-        evidence: "Banner: SSH-2.0-OpenSSH_9.6 on 192.168.50.25:22.",
-        remediation: "Disable password authentication in sshd_config and require SSH keys.",
-        context_note: "SAMPLE DATA - not a real scan.",
-      },
-    ],
-  };
-}
-
-function enterDemoMode() {
-  stopPolling();
-  if (!state.demoMode && state.activeScanId && state.activeScan && !state.activeScan.is_demo) {
-    state.lastRealScanId = state.activeScanId;
-  }
-  state.demoMode = true;
-  state.activeScanId = null;
-  setDemoBannerVisible(true);
-  renderScan(buildDemoSampleScan());
-  renderRiskTrendChart(state.history);
-}
-
-async function exitDemoMode() {
-  if (!state.demoMode) return;
-  state.demoMode = false;
-  setDemoBannerVisible(false);
-  const targetRealId = state.lastRealScanId || (state.history[0] && state.history[0].scan_id) || null;
-  if (targetRealId) {
-    await selectScan(targetRealId);
-  } else {
-    resetWorkspace();
-  }
-  populateTrendSeriesSelect(state.history);
-  renderRiskTrendChart(state.history);
-}
-
 function resetWorkspace() {
   stopPolling();
-  state.demoMode = false;
-  setDemoBannerVisible(false);
   state.activeScanId = null;
   state.activeScan = null;
   el.navBadgeRunning.classList.add("hidden");
@@ -1004,16 +789,11 @@ function resetWorkspace() {
   el.findingsContainer.innerHTML = "";
   el.findingsContainer.appendChild(createNode("div", "empty-state", "Run an assessment to review findings and remediation."));
   renderCheckMatrix([]);
-  populateTrendSeriesSelect(state.history);
-  renderRiskTrendChart(state.history);
 }
 
 async function selectScan(scanId) {
   stopPolling();
-  state.demoMode = false;
-  setDemoBannerVisible(false);
   state.activeScanId = scanId;
-  state.lastRealScanId = scanId;
   try {
     const data = await fetchJson(`/api/scans/${encodeURIComponent(scanId)}`);
     renderScan(data.scan);
@@ -1091,21 +871,12 @@ function renderScan(scan) {
   const ownerText = scan.authorized_owner ? ` · Owner: ${scan.authorized_owner}` : "";
   el.activeMeta.textContent = `ID: ${scan.scan_id} · Profile: ${scan.profile} · Engine: ${scan.engine} · Duration: ${durText}${ownerText}`;
 
-  const isDemo = Boolean(state.demoMode && scan.is_demo);
-  if (!isDemo && scan.scan_id) {
-    state.lastRealScanId = scan.scan_id;
-  }
-  const canExport = Boolean(scan.scan_id) && !isRunning && !isDemo;
-  if (el.contextActions) el.contextActions.classList.toggle("hidden", isRunning || (!scan.scan_id && !isDemo));
+  const canExport = Boolean(scan.scan_id) && !isRunning;
+  if (el.contextActions) el.contextActions.classList.toggle("hidden", !canExport);
   el.exportJsonBtn.disabled = !canExport;
   el.exportHtmlBtn.disabled = !canExport;
   if (el.exportPdfBtn) el.exportPdfBtn.disabled = !canExport;
   el.previewHtmlBtn.disabled = !canExport;
-  const exportTitle = isDemo ? "Exports are disabled in Demo Mode" : "";
-  el.exportJsonBtn.title = exportTitle;
-  el.exportHtmlBtn.title = exportTitle;
-  if (el.exportPdfBtn) el.exportPdfBtn.title = exportTitle;
-  el.previewHtmlBtn.title = exportTitle;
 
   const summary = scan.summary || {};
   const counts = summary.severity_counts || {};
@@ -1128,13 +899,6 @@ function renderScan(scan) {
   renderDevices(scan.devices || []);
   renderFindings(scan.findings || []);
   renderCheckMatrix(scan.check_matrix || []);
-  if (!isDemo && el.trendSeriesSelect && window.SentinelRiskTrend) {
-    const activeKey = window.SentinelRiskTrend.makeSeriesKey(scan.target, scan.profile);
-    if ([...el.trendSeriesSelect.options].some((o) => o.value === activeKey)) {
-      el.trendSeriesSelect.value = activeKey;
-    }
-    renderRiskTrendChart(state.history);
-  }
 }
 
 function updatePipelineStepper(pct, status) {
@@ -1248,235 +1012,6 @@ function renderDonutChart(counts, total) {
     });
     el.severityLegend.appendChild(btn);
   });
-}
-
-function populateTrendSeriesSelect(scans) {
-  if (!el.trendSeriesSelect || !window.SentinelRiskTrend) return;
-  const groups = window.SentinelRiskTrend.groupCompletedTrendSeries(scans);
-  const prevVal = el.trendSeriesSelect.value;
-  el.trendSeriesSelect.innerHTML = "";
-
-  if (!groups.length) {
-    const opt = createNode("option", "", "No completed scan series yet");
-    opt.value = "";
-    el.trendSeriesSelect.appendChild(opt);
-    el.trendSeriesSelect.disabled = true;
-    return;
-  }
-
-  el.trendSeriesSelect.disabled = false;
-  groups.forEach((g) => {
-    const opt = createNode(
-      "option",
-      "",
-      `${g.target} · ${g.profile} (${g.points.length} completed)`
-    );
-    opt.value = g.key;
-    el.trendSeriesSelect.appendChild(opt);
-  });
-
-  if (prevVal && groups.some((g) => g.key === prevVal)) {
-    el.trendSeriesSelect.value = prevVal;
-  } else if (state.activeScan && !state.activeScan.is_demo) {
-    const activeKey = window.SentinelRiskTrend.makeSeriesKey(
-      state.activeScan.target,
-      state.activeScan.profile
-    );
-    el.trendSeriesSelect.value = groups.some((g) => g.key === activeKey) ? activeKey : groups[0].key;
-  } else {
-    el.trendSeriesSelect.value = groups[0].key;
-  }
-}
-
-function formatTrendDateLabel(isoStr, multiDay) {
-  if (!isoStr) return "—";
-  const d = new Date(isoStr);
-  if (Number.isNaN(d.getTime())) return isoStr.slice(0, 10);
-  if (multiDay) {
-    return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
-  }
-  return d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
-}
-
-function trendPointColor(score) {
-  if (score >= 60) return "#D92D20";
-  if (score >= 30) return "#C2410C";
-  if (score >= 12) return "#B7791F";
-  return "#0F766E";
-}
-
-function renderRiskTrendChart(scans) {
-  if (!el.riskTrendWrap || !window.SentinelRiskTrend) return;
-  el.riskTrendWrap.innerHTML = "";
-  if (el.trendDeltaPill) el.trendDeltaPill.classList.add("hidden");
-
-  if (state.demoMode) {
-    el.riskTrendWrap.appendChild(
-      createNode(
-        "div",
-        "empty-muted",
-        "Sample scan is read-only. Risk Score Trend plots only real completed scans with the same target and profile."
-      )
-    );
-    return;
-  }
-
-  const groups = window.SentinelRiskTrend.groupCompletedTrendSeries(scans);
-  const selectedKey = (el.trendSeriesSelect && el.trendSeriesSelect.value) || (groups[0] && groups[0].key) || "";
-  const selectedGroup = groups.find((g) => g.key === selectedKey) || groups[0] || null;
-  const points = selectedGroup ? selectedGroup.points : [];
-
-  if (points.length < 2) {
-    const msg =
-      points.length === 1
-        ? `Only 1 completed scan found for ${selectedGroup.target} (${selectedGroup.profile}). Run 1 more completed scan with the same target and profile to plot the trend.`
-        : "Run at least 2 completed scans with the same target and profile to plot risk score trends over time.";
-    el.riskTrendWrap.appendChild(createNode("div", "empty-muted", msg));
-    return;
-  }
-
-  const delta = window.SentinelRiskTrend.computeTrendDelta(points);
-  if (el.trendDeltaPill && delta !== null) {
-    el.trendDeltaPill.classList.remove("hidden");
-    if (delta > 0) {
-      el.trendDeltaPill.textContent = `+${delta} pts vs first`;
-      el.trendDeltaPill.className = "pill pill-danger";
-    } else if (delta < 0) {
-      el.trendDeltaPill.textContent = `${delta} pts vs first`;
-      el.trendDeltaPill.className = "pill pill-success";
-    } else {
-      el.trendDeltaPill.textContent = "0 pts change";
-      el.trendDeltaPill.className = "pill pill-neutral";
-    }
-  }
-
-  const width = 720;
-  const height = 220;
-  const padL = 44;
-  const padR = 24;
-  const padT = 22;
-  const padB = 34;
-  const plotW = width - padL - padR;
-  const plotH = height - padT - padB;
-
-  const svg = svgNode("svg", {
-    class: "risk-trend-svg",
-    viewBox: `0 0 ${width} ${height}`,
-    role: "img",
-    "aria-label": `Risk score trend for ${selectedGroup.target} (${selectedGroup.profile})`,
-  });
-
-  // Y-axis gridlines (0, 25, 50, 75, 100)
-  [0, 25, 50, 75, 100].forEach((val) => {
-    const y = padT + plotH - (val / 100) * plotH;
-    svg.appendChild(
-      svgNode("line", {
-        x1: padL,
-        y1: y,
-        x2: width - padR,
-        y2: y,
-        stroke: val === 0 ? "#C9D3E0" : "#E1E7EF",
-        "stroke-width": 1,
-        "stroke-dasharray": val === 0 ? "" : "4 3",
-      })
-    );
-    const lbl = svgNode("text", {
-      x: padL - 8,
-      y: y + 4,
-      "text-anchor": "end",
-      fill: "#5B6B80",
-      "font-size": "10.5",
-    });
-    lbl.textContent = String(val);
-    svg.appendChild(lbl);
-  });
-
-  const coords = points.map((pt, idx) => {
-    const x = points.length === 1 ? padL + plotW / 2 : padL + (idx / (points.length - 1)) * plotW;
-    const y = padT + plotH - (pt.risk_score / 100) * plotH;
-    return { x, y, pt };
-  });
-
-  // Soft area under curve
-  const areaPoints = [
-    `${coords[0].x},${padT + plotH}`,
-    ...coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`),
-    `${coords[coords.length - 1].x},${padT + plotH}`,
-  ].join(" ");
-  svg.appendChild(
-    svgNode("polygon", {
-      points: areaPoints,
-      fill: "#E3F5F5",
-      opacity: "0.75",
-    })
-  );
-
-  // Trend line
-  svg.appendChild(
-    svgNode("polyline", {
-      fill: "none",
-      stroke: "#0F766E",
-      "stroke-width": 2.5,
-      "stroke-linecap": "round",
-      "stroke-linejoin": "round",
-      points: coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" "),
-    })
-  );
-
-  const firstDay = new Date(points[0].timestamp).toDateString();
-  const lastDay = new Date(points[points.length - 1].timestamp).toDateString();
-  const multiDay = firstDay !== lastDay;
-
-  coords.forEach((c, idx) => {
-    const color = trendPointColor(c.pt.risk_score);
-    const dot = svgNode("circle", {
-      cx: c.x.toFixed(1),
-      cy: c.y.toFixed(1),
-      r: 5,
-      fill: "#FFFFFF",
-      stroke: color,
-      "stroke-width": 2.5,
-    });
-    const tip = svgNode("title");
-    const localTime = c.pt.timestamp ? new Date(c.pt.timestamp).toLocaleString() : "—";
-    tip.textContent = `${localTime} · Risk ${c.pt.risk_score}/100 (${c.pt.findings_total} findings)`;
-    dot.appendChild(tip);
-    svg.appendChild(dot);
-
-    // Score annotation above dot (limit clutter if many points)
-    if (points.length <= 12 || idx === 0 || idx === points.length - 1 || idx % 2 === 0) {
-      const valTxt = svgNode("text", {
-        x: c.x.toFixed(1),
-        y: Math.max(12, c.y - 9).toFixed(1),
-        "text-anchor": "middle",
-        fill: "#0F1B2D",
-        "font-size": "10",
-        "font-weight": "700",
-      });
-      valTxt.textContent = String(c.pt.risk_score);
-      svg.appendChild(valTxt);
-    }
-
-    // X-axis date ticks (start, middle, end or all if <= 6)
-    const showTick =
-      points.length <= 6 ||
-      idx === 0 ||
-      idx === points.length - 1 ||
-      idx === Math.floor(points.length / 2);
-    if (showTick) {
-      const xLbl = svgNode("text", {
-        x: c.x.toFixed(1),
-        y: height - 10,
-        "text-anchor": idx === 0 ? "start" : idx === points.length - 1 ? "end" : "middle",
-        fill: "#5B6B80",
-        "font-size": "10",
-      });
-      xLbl.textContent = formatTrendDateLabel(c.pt.timestamp, multiDay);
-      svg.appendChild(xLbl);
-    }
-  });
-
-  el.riskTrendWrap.appendChild(svg);
 }
 
 function renderCategoryBars(findings) {
@@ -2021,11 +1556,7 @@ if (el.agentEnrollForm) {
       });
       const ag = res.agent;
       el.agentNameInput.value = "";
-      const baseArgs = `agent.py --server ${window.location.origin} --agent-id ${ag.agent_id} --token ${ag.token}`;
-      el.agentCliCmd.textContent = `python ${baseArgs}`;
-      if (el.agentCliPosixCmd) {
-        el.agentCliPosixCmd.textContent = `python3 ${baseArgs}`;
-      }
+      el.agentCliCmd.textContent = `python agent.py --server ${window.location.origin} --agent-id ${ag.agent_id} --token ${ag.token}`;
       el.agentEnrollResult.classList.remove("hidden");
       await loadAgents();
     } catch (err) {
@@ -2035,21 +1566,17 @@ if (el.agentEnrollForm) {
   });
 }
 
-function wireCopyBtn(btn, sourceEl) {
-  if (!btn || !sourceEl) return;
-  btn.addEventListener("click", async () => {
+if (el.copyAgentCmdBtn) {
+  el.copyAgentCmdBtn.addEventListener("click", async () => {
     try {
-      await navigator.clipboard.writeText(sourceEl.textContent || "");
-      btn.textContent = "Copied";
-      setTimeout(() => { btn.textContent = "Copy"; }, 1500);
+      await navigator.clipboard.writeText(el.agentCliCmd.textContent || "");
+      el.copyAgentCmdBtn.textContent = "Copied";
+      setTimeout(() => { el.copyAgentCmdBtn.textContent = "Copy"; }, 1500);
     } catch {
-      btn.textContent = "Select & Ctrl+C";
+      el.copyAgentCmdBtn.textContent = "Select & Ctrl+C";
     }
   });
 }
-
-wireCopyBtn(el.copyAgentCmdBtn, el.agentCliCmd);
-wireCopyBtn(el.copyAgentPosixBtn, el.agentCliPosixCmd);
 
 if (el.createUserForm) {
   el.createUserForm.addEventListener("submit", async (ev) => {
@@ -2135,8 +1662,6 @@ el.scanForm.addEventListener("submit", async (ev) => {
   };
 
   try {
-    state.demoMode = false;
-    setDemoBannerVisible(false);
     const data = await fetchJson("/api/scans", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -2162,37 +1687,30 @@ el.cancelScanBtn.addEventListener("click", async () => {
   }
 });
 
-if (el.trendSeriesSelect) {
-  el.trendSeriesSelect.addEventListener("change", () => renderRiskTrendChart(state.history));
-}
-
 el.refreshHistoryBtn.addEventListener("click", () => loadHistory());
 el.runCompareBtn.addEventListener("click", () => runComparison());
 
-if (el.loadDemoBtn) {
-  el.loadDemoBtn.addEventListener("click", () => enterDemoMode());
-}
-if (el.exitDemoBtn) {
-  el.exitDemoBtn.addEventListener("click", () => exitDemoMode());
-}
-
 el.exportJsonBtn.addEventListener("click", () => {
-  if (state.demoMode || !state.activeScanId) return;
-  window.location.href = `/api/scans/${encodeURIComponent(state.activeScanId)}/export/json`;
+  if (state.activeScanId) {
+    window.location.href = `/api/scans/${encodeURIComponent(state.activeScanId)}/export/json`;
+  }
 });
 el.exportHtmlBtn.addEventListener("click", () => {
-  if (state.demoMode || !state.activeScanId) return;
-  window.location.href = `/api/scans/${encodeURIComponent(state.activeScanId)}/export/html`;
+  if (state.activeScanId) {
+    window.location.href = `/api/scans/${encodeURIComponent(state.activeScanId)}/export/html`;
+  }
 });
 if (el.exportPdfBtn) {
   el.exportPdfBtn.addEventListener("click", () => {
-    if (state.demoMode || !state.activeScanId) return;
-    window.location.href = `/api/scans/${encodeURIComponent(state.activeScanId)}/export/pdf`;
+    if (state.activeScanId) {
+      window.location.href = `/api/scans/${encodeURIComponent(state.activeScanId)}/export/pdf`;
+    }
   });
 }
 el.previewHtmlBtn.addEventListener("click", () => {
-  if (state.demoMode || !state.activeScanId) return;
-  window.open(`/api/scans/${encodeURIComponent(state.activeScanId)}/export/html?inline=1`, "_blank", "noopener");
+  if (state.activeScanId) {
+    window.open(`/api/scans/${encodeURIComponent(state.activeScanId)}/export/html?inline=1`, "_blank", "noopener");
+  }
 });
 
 el.findingSearch.addEventListener("input", () => {
@@ -2260,11 +1778,6 @@ if (el.vtFileInput) {
 if (el.vtEnrichScanBtn) {
   el.vtEnrichScanBtn.addEventListener("click", async () => {
     el.vtError.classList.add("hidden");
-    if (state.demoMode) {
-      el.vtError.textContent = "External Threat Intel enrichment is disabled in Demo Mode.";
-      el.vtError.classList.remove("hidden");
-      return;
-    }
     if (!state.activeScanId) {
       el.vtError.textContent = "Load or run an assessment first to inspect its external IOCs.";
       el.vtError.classList.remove("hidden");
@@ -2395,7 +1908,7 @@ if (el.chatForm) {
       const payload = {
         message: msg,
         history: state.chatHistory.slice(-8),
-        scan_id: !state.demoMode && el.chatUseContext.checked ? (state.activeScanId || "") : "",
+        scan_id: el.chatUseContext.checked ? (state.activeScanId || "") : "",
         model: el.ollamaModelSelect.value || "",
       };
       const res = await fetchJson("/api/assistant/chat", {

@@ -141,10 +141,3 @@ export const agents = pgTable("agents", {
   lastSeenAt: text("last_seen_at"),
   createdAt: text("created_at").notNull(),
 });
-
-export const loginRateLimits = pgTable("login_rate_limits", {
-  rateKey: text("rate_key").primaryKey(),
-  attemptsJson: jsonb("attempts_json").$type<number[]>().notNull().default([]),
-  lockedUntilMs: doublePrecision("locked_until_ms").notNull().default(0),
-  updatedAt: text("updated_at").notNull(),
-});

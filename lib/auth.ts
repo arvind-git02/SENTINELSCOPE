@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
 import { eq } from "drizzle-orm";
 import { ensureDbReady, typedDb } from "../db";
-import { agents, loginRateLimits, users } from "../db/schema";
+import { agents, users } from "../db/schema";
 import { getClientIp, jsonResponse } from "./http";
 
 const SESSION_COOKIE_NAME = "sentinelscope_session";
@@ -236,110 +236,39 @@ export function validatePasswordStrength(pw: string): void {
   }
 }
 
-export const LOGIN_MAX_ATTEMPTS = 5;
-export const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+// Per-instance login rate limiter
+const loginAttempts = new Map<string, number[]>();
+const lockedUntil = new Map<string, number>();
+const MAX_ATTEMPTS = 5;
+const WINDOW_MS = 60_000;
+const LOCKOUT_MS = 60_000;
 
-export function makeLoginRateKey(ip: string, username: string): string {
-  const cleanIp = (ip || "unknown").trim() || "unknown";
-  const cleanUser = (username || "").trim().toLowerCase() || "_empty_";
-  return `${cleanIp}::${cleanUser}`;
-}
-
-export function evaluateRateLimitState(
-  attempts: number[],
-  lockedUntilMs: number,
-  nowMs = Date.now()
-): { blocked: boolean; retryAfter: number; recentAttempts: number[] } {
-  const recentAttempts = (Array.isArray(attempts) ? attempts : []).filter(
-    (t) => typeof t === "number" && nowMs - t < LOGIN_WINDOW_MS
-  );
-  if (lockedUntilMs > nowMs) {
-    return {
-      blocked: true,
-      retryAfter: Math.max(1, Math.ceil((lockedUntilMs - nowMs) / 1000)),
-      recentAttempts,
-    };
+export function checkLoginRateLimit(req: Request): { blocked: boolean; retryAfter: number } {
+  const ip = getClientIp(req);
+  const now = Date.now();
+  const until = lockedUntil.get(ip) || 0;
+  if (until > now) {
+    return { blocked: true, retryAfter: Math.max(1, Math.ceil((until - now) / 1000)) };
   }
-  if (recentAttempts.length >= LOGIN_MAX_ATTEMPTS) {
-    const unlockAt = recentAttempts[0] + LOGIN_WINDOW_MS;
-    if (unlockAt > nowMs) {
-      return {
-        blocked: true,
-        retryAfter: Math.max(1, Math.ceil((unlockAt - nowMs) / 1000)),
-        recentAttempts,
-      };
-    }
+  lockedUntil.delete(ip);
+  return { blocked: false, retryAfter: 0 };
+}
+
+export function recordLoginFailure(req: Request): void {
+  const ip = getClientIp(req);
+  const now = Date.now();
+  const recent = (loginAttempts.get(ip) || []).filter((t) => now - t < WINDOW_MS);
+  recent.push(now);
+  loginAttempts.set(ip, recent);
+  if (recent.length >= MAX_ATTEMPTS) {
+    lockedUntil.set(ip, now + LOCKOUT_MS);
   }
-  return { blocked: false, retryAfter: 0, recentAttempts };
 }
 
-export async function checkLoginRateLimit(
-  req: Request,
-  username: string
-): Promise<{ blocked: boolean; retryAfter: number }> {
-  await ensureDbReady();
-  const key = makeLoginRateKey(getClientIp(req), username);
-  const rows = await typedDb()
-    .select()
-    .from(loginRateLimits)
-    .where(eq(loginRateLimits.rateKey, key))
-    .limit(1);
-  const row = rows[0];
-  if (!row) return { blocked: false, retryAfter: 0 };
-
-  const res = evaluateRateLimitState(row.attemptsJson || [], row.lockedUntilMs || 0);
-  if (!res.blocked && row.lockedUntilMs > 0) {
-    await typedDb()
-      .update(loginRateLimits)
-      .set({
-        attemptsJson: res.recentAttempts,
-        lockedUntilMs: 0,
-        updatedAt: new Date().toISOString(),
-      })
-      .where(eq(loginRateLimits.rateKey, key));
-  }
-  return { blocked: res.blocked, retryAfter: res.retryAfter };
-}
-
-export async function recordLoginFailure(req: Request, username: string): Promise<void> {
-  await ensureDbReady();
-  const nowMs = Date.now();
-  const key = makeLoginRateKey(getClientIp(req), username);
-  const db = typedDb();
-  const rows = await db
-    .select()
-    .from(loginRateLimits)
-    .where(eq(loginRateLimits.rateKey, key))
-    .limit(1);
-
-  const existing = rows[0];
-  const recent = (existing?.attemptsJson || []).filter((t) => nowMs - t < LOGIN_WINDOW_MS);
-  recent.push(nowMs);
-  const nextLockUntil = recent.length >= LOGIN_MAX_ATTEMPTS ? recent[0] + LOGIN_WINDOW_MS : 0;
-  const nowIso = new Date(nowMs).toISOString();
-
-  await db
-    .insert(loginRateLimits)
-    .values({
-      rateKey: key,
-      attemptsJson: recent,
-      lockedUntilMs: nextLockUntil,
-      updatedAt: nowIso,
-    })
-    .onConflictDoUpdate({
-      target: loginRateLimits.rateKey,
-      set: {
-        attemptsJson: recent,
-        lockedUntilMs: nextLockUntil,
-        updatedAt: nowIso,
-      },
-    });
-}
-
-export async function resetLoginRateLimit(req: Request, username: string): Promise<void> {
-  await ensureDbReady();
-  const key = makeLoginRateKey(getClientIp(req), username);
-  await typedDb().delete(loginRateLimits).where(eq(loginRateLimits.rateKey, key));
+export function resetLoginRateLimit(req: Request): void {
+  const ip = getClientIp(req);
+  loginAttempts.delete(ip);
+  lockedUntil.delete(ip);
 }
 
 export async function hasAnyUsers(): Promise<boolean> {

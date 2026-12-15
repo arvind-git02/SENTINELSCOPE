@@ -132,16 +132,6 @@
         </div>
       </header>
 
-      <!-- Permanent Demo Mode Banner -->
-      <div id="demo-mode-banner" class="demo-banner hidden" role="status">
-        <div class="demo-banner-left">
-          <span class="badge badge-demo">DEMO</span>
-          <strong>SAMPLE DATA - not a real scan</strong>
-          <span class="demo-banner-note">Read-only preview — not saved to history, exported, or sent externally.</span>
-        </div>
-        <button id="exit-demo-btn" type="button" class="btn btn-secondary btn-sm">Exit demo</button>
-      </div>
-
       <!-- Live Progress Strip (Visible only while running) -->
       <div id="global-progress-strip" class="global-progress hidden">
         <div class="progress-meta">
@@ -155,14 +145,6 @@
 
       <!-- VIEW 1: COMMAND CENTER (OVERVIEW) -->
       <section id="view-overview" class="view-pane active">
-        <div class="demo-launch-bar">
-          <div class="demo-launch-copy">
-            <strong>Explore with sample telemetry</strong>
-            <span>Preview Overview charts, network map, and findings without scanning a live host.</span>
-          </div>
-          <button id="load-demo-btn" type="button" class="btn btn-secondary btn-sm">Load sample scan</button>
-        </div>
-
         <!-- Quick Launch Presets (shown prominently when idle or anytime for 1-click jump) -->
         <div id="overview-presets" class="preset-grid">
           <button type="button" class="preset-card" data-preset="localhost">
@@ -238,23 +220,6 @@
           </div>
         </div>
 
-        <!-- Risk Score Trend Chart -->
-        <div class="panel">
-          <div class="panel-head">
-            <div>
-              <h2>Risk Score Trend</h2>
-              <p class="panel-subtitle">Completed scans matched strictly by identical target and port profile.</p>
-            </div>
-            <div class="trend-controls">
-              <select id="trend-series-select" class="trend-select" aria-label="Target and profile trend series"></select>
-              <span id="trend-delta-pill" class="pill pill-neutral hidden"></span>
-            </div>
-          </div>
-          <div id="risk-trend-wrap" class="risk-trend-wrap">
-            <div class="empty-muted">Run at least 2 completed scans with the same target and profile to plot risk score trends over time.</div>
-          </div>
-        </div>
-
         <!-- Priority Remediation Queue -->
         <div class="panel">
           <div class="panel-head">
@@ -274,7 +239,7 @@
             <div class="panel-head">
               <div>
                 <h2>Configure Authorized Assessment</h2>
-                <p class="panel-subtitle">Select an online LAN Agent (Windows, Linux, or macOS) and private network scope.</p>
+                <p class="panel-subtitle">Select an online Windows LAN Agent and private network scope.</p>
               </div>
               <span class="pill pill-accent">Authorized Scope Only</span>
             </div>
@@ -285,9 +250,9 @@
                 <div class="form-group">
                   <label for="scanner-node-select">Scanner Execution Node</label>
                   <select id="scanner-node-select">
-                    <option value="">Select an enrolled LAN Agent...</option>
+                    <option value="">Select an enrolled Windows LAN Agent...</option>
                   </select>
-                  <small id="scanner-node-help" class="field-help">Cloud mode queues scans for your enrolled LAN Agent (runs locally on Windows, Linux, or macOS).</small>
+                  <small id="scanner-node-help" class="field-help">Cloud mode queues scans for your enrolled Windows LAN Agent (scanning runs locally on your LAN).</small>
                 </div>
 
                 <div class="form-group">
@@ -539,30 +504,20 @@
             <button id="refresh-agents-btn" type="button" class="btn btn-secondary btn-sm">Refresh Agents</button>
           </div>
           <p class="scope-note">
-            Enroll a local LAN agent on your <strong>Windows, Linux, or macOS</strong> machine. The agent connects <strong>outbound</strong> over HTTPS to this cloud backend — no open router ports required.
+            Enroll a local Windows agent on your private network. The agent connects <strong>outbound</strong> over HTTPS to this cloud backend — no open router ports required.
           </p>
 
           <form id="agent-enroll-form" class="inline-form" novalidate>
-            <input id="agent-name-input" type="text" placeholder="Agent name (e.g. Home-Windows-PC, Ubuntu-Server, or Mac-Lab)" maxlength="60" required />
+            <input id="agent-name-input" type="text" placeholder="Agent name (e.g. Home-Windows-PC or Lab-Scanner)" maxlength="60" required />
             <button type="submit" class="btn btn-primary">Enroll LAN Agent</button>
           </form>
 
-          <div id="agent-enroll-result" class="generated-code-box generated-code-stack hidden">
-            <div class="detail-panel-title">Run inside lan-agent/ on Windows, Linux, or macOS (Token shown once)</div>
-            <div class="agent-cmd-row">
-              <div>
-                <span class="cmd-os-label">Windows</span>
-                <code id="agent-cli-cmd" class="mono"></code>
-              </div>
-              <button id="copy-agent-cmd-btn" type="button" class="btn btn-secondary btn-sm">Copy</button>
+          <div id="agent-enroll-result" class="generated-code-box hidden">
+            <div>
+              <div class="detail-panel-title">Run on your Windows LAN PC (Token shown once)</div>
+              <code id="agent-cli-cmd" class="mono"></code>
             </div>
-            <div class="agent-cmd-row">
-              <div>
-                <span class="cmd-os-label">Linux / macOS</span>
-                <code id="agent-cli-posix-cmd" class="mono"></code>
-              </div>
-              <button id="copy-agent-posix-btn" type="button" class="btn btn-secondary btn-sm">Copy</button>
-            </div>
+            <button id="copy-agent-cmd-btn" type="button" class="btn btn-secondary btn-sm">Copy</button>
           </div>
           <div id="agent-error" class="error-box hidden"></div>
 
@@ -679,7 +634,7 @@
             <div class="detail-panel remote-step-box">
               <div class="detail-panel-title">Server Mode &amp; Runtime</div>
               <p id="wsgi-pill" class="mono">Netlify Functions + Netlify Database (Postgres)</p>
-              <p id="lan-url-text" class="field-help">Enroll a LAN agent (Windows, Linux, or macOS) on the left to scan private subnets securely.</p>
+              <p id="lan-url-text" class="field-help">Enroll a Windows LAN agent on the left to scan private subnets securely.</p>
             </div>
           </div>
         </div>
@@ -884,7 +839,6 @@
     </form>
   </aside>
 
-  <script src="/js/riskTrend.js"></script>
   <script src="/js/app.js"></script>
 </body>
 </html>

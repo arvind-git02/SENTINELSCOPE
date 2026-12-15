@@ -100,12 +100,6 @@ const DDL_STATEMENTS = [
   )`,
   `CREATE INDEX IF NOT EXISTS idx_devices_scan_id ON devices(scan_id)`,
   `CREATE INDEX IF NOT EXISTS idx_findings_scan_id ON findings(scan_id)`,
-  `CREATE TABLE IF NOT EXISTS login_rate_limits (
-    rate_key TEXT PRIMARY KEY,
-    attempts_json JSONB NOT NULL DEFAULT '[]'::jsonb,
-    locked_until_ms DOUBLE PRECISION NOT NULL DEFAULT 0,
-    updated_at TEXT NOT NULL
-  )`,
 ];
 
 export async function ensureDbReady(): Promise<AnyDb> {
