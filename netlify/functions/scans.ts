@@ -36,20 +36,20 @@ export default async function handler(req: Request): Promise<Response> {
       ) {
         throw new ValidationError("Text fields must be valid strings.");
       }
+      if (typeof body.use_nmap !== "undefined" && typeof body.use_nmap !== "boolean") {
+        throw new ValidationError("use_nmap must be a boolean value.");
+      }
 
       const [, owner] = validateAuthorization(rawAuth, rawOwner);
       const validatedTarget = validateTarget(rawTarget);
       const profile = rawProfile.trim().toLowerCase();
       const ports = validatePorts(profile, rawCustomPorts);
       const useNmap = Boolean(body.use_nmap ?? false);
-      if (typeof body.use_nmap !== "undefined" && typeof body.use_nmap !== "boolean") {
-        throw new ValidationError("use_nmap must be a boolean value.");
-      }
 
       const agentId = String(body.agent_id || "").trim();
       if (!agentId) {
         return errorResponse(
-          "Cloud mode cannot scan private LANs directly. Enroll and select a Windows LAN Agent.",
+          "Cloud mode cannot scan private LANs directly. Enroll and select a LAN Agent.",
           400
         );
       }
