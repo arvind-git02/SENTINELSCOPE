@@ -81,10 +81,12 @@
         <button type="button" class="nav-item" data-view="remote" role="tab" aria-selected="false">
           <span class="nav-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="12" cy="12" r="9"/><path d="M2 12h20"/><path d="M12 3a14 14 0 0 1 0 18 14 14 0 0 1 0-18z"/>
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+              <circle cx="9" cy="7" r="4"/>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
             </svg>
           </span>
-          <span class="nav-label">Cloud &amp; Agents</span>
+          <span class="nav-label">Users &amp; Password</span>
           <span id="nav-badge-auth" class="nav-pill">Cloud</span>
         </button>
 
@@ -488,62 +490,8 @@
         </div>
       </section>
 
-      <!-- VIEW 6: CLOUD, LAN AGENTS & USERS -->
+      <!-- VIEW 6: USERS & PASSWORD -->
       <section id="view-remote" class="view-pane">
-        <!-- Enrolled LAN Agents -->
-        <div class="panel">
-          <div class="panel-head">
-            <h2>Private LAN Scanning Agents (Outbound Tunnel-Free)</h2>
-            <button id="refresh-agents-btn" type="button" class="btn btn-secondary btn-sm">Refresh Agents</button>
-          </div>
-          <p class="scope-note">
-            Enroll a local LAN agent on your <strong>Windows, Linux, or macOS</strong> machine. The agent connects <strong>outbound</strong> over HTTPS to this cloud backend — no open router ports required.
-          </p>
-
-          <form id="agent-enroll-form" class="inline-form" novalidate>
-            <input id="agent-name-input" type="text" placeholder="Agent name (e.g. Home-Windows-PC, Ubuntu-Server, or Mac-Lab)" maxlength="60" required />
-            <button type="submit" class="btn btn-primary">Enroll LAN Agent</button>
-          </form>
-
-          <div id="agent-enroll-result" class="generated-code-box generated-code-stack hidden">
-            <div class="detail-panel-title">Run inside lan-agent/ on Windows, Linux, or macOS (Token shown once)</div>
-            <div class="agent-cmd-row">
-              <div>
-                <span class="cmd-os-label">Windows</span>
-                <code id="agent-cli-cmd" class="mono"></code>
-              </div>
-              <button id="copy-agent-cmd-btn" type="button" class="btn btn-secondary btn-sm">Copy</button>
-            </div>
-            <div class="agent-cmd-row">
-              <div>
-                <span class="cmd-os-label">Linux / macOS</span>
-                <code id="agent-cli-posix-cmd" class="mono"></code>
-              </div>
-              <button id="copy-agent-posix-btn" type="button" class="btn btn-secondary btn-sm">Copy</button>
-            </div>
-          </div>
-          <div id="agent-error" class="error-box hidden"></div>
-
-          <div class="table-scroll">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>Status</th>
-                  <th>Agent Name / ID</th>
-                  <th>Host OS</th>
-                  <th>LAN Subnet</th>
-                  <th>Nmap</th>
-                  <th>Last Heartbeat</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-              <tbody id="agents-tbody">
-                <tr><td colspan="7" class="empty-muted">No LAN agents enrolled yet.</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
         <div class="scan-workspace-grid">
           <!-- Multi-User Access Control -->
           <div class="panel">
@@ -637,7 +585,7 @@
             <div class="detail-panel remote-step-box">
               <div class="detail-panel-title">Server Mode &amp; Runtime</div>
               <p id="wsgi-pill" class="mono">Netlify Functions + Netlify Database (Postgres)</p>
-              <p id="lan-url-text" class="field-help">Enroll a LAN agent (Windows, Linux, or macOS) on the left to scan private subnets securely.</p>
+              <p id="lan-url-text" class="field-help">Cloud runtime active. Launch scans through your connected LAN agent in Scan &amp; Console.</p>
             </div>
           </div>
         </div>
