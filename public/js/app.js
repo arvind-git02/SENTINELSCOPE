@@ -29,6 +29,7 @@ const el = {
   navBadgeDevices: document.getElementById("nav-badge-devices"),
   navBadgeFindings: document.getElementById("nav-badge-findings"),
   navBadgeHistory: document.getElementById("nav-badge-history"),
+  navBadgeAgents: document.getElementById("nav-badge-agents"),
   navBadgeAuth: document.getElementById("nav-badge-auth"),
   navRail: document.querySelector(".nav-rail"),
   mobileMenuBtn: document.getElementById("mobile-menu-btn"),
@@ -195,6 +196,7 @@ const VIEW_TITLES = {
   devices: "Devices & Network Map",
   findings: "Findings & Audit",
   history: "History & Diff",
+  agents: "LAN Agents",
   remote: "Users & Password",
   intel: "Threat Intel & AI",
 };
@@ -417,7 +419,7 @@ function updateRemoteAccessUi(info) {
 
   if (el.wsgiPill) el.wsgiPill.textContent = "Netlify Cloud Mode · Functions + Postgres";
   if (el.lanUrlText) {
-    el.lanUrlText.textContent = "Cloud runtime active. Launch scans through your connected LAN agent in Scan & Console.";
+    el.lanUrlText.textContent = "Manage enrolled agents in LAN Agents and launch scans in Scan & Console.";
   }
 }
 
@@ -430,6 +432,10 @@ async function loadAgents() {
     if (el.nmapBadge) {
       el.nmapBadge.textContent = `LAN Agents: ${onlineCount}/${agents.length} online`;
       el.nmapBadge.classList.toggle("status-ok", onlineCount > 0);
+    }
+    if (el.navBadgeAgents) {
+      el.navBadgeAgents.textContent = `${onlineCount}/${agents.length}`;
+      el.navBadgeAgents.className = onlineCount > 0 ? "nav-pill nav-pill-live" : "nav-pill";
     }
     const primaryAgent = agents.find((a) => a.online) || agents[0];
     if (primaryAgent?.local_ip && el.presetLanTag) {
@@ -450,7 +456,7 @@ function populateScannerNodes(agents) {
   el.scannerNodeSelect.innerHTML = "";
 
   if (!agents.length) {
-    const emptyOpt = createNode("option", "", "No LAN agent enrolled — enroll one below in Scan & Console");
+    const emptyOpt = createNode("option", "", "No LAN agent enrolled — enroll one in LAN Agents");
     emptyOpt.value = "";
     el.scannerNodeSelect.appendChild(emptyOpt);
   } else {
