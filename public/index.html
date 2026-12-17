@@ -338,11 +338,6 @@
                     autocomplete="off"
                   />
                 </div>
-
-                <label class="option-tile checkbox-row" for="nmap-checkbox">
-                  <input id="nmap-checkbox" type="checkbox" />
-                  <span id="nmap-checkbox-label">Use Nmap integration on LAN Agent (when available)</span>
-                </label>
               </div>
 
               <div class="auth-gate">
@@ -498,11 +493,10 @@
                   <th>Risk Score</th>
                   <th>Status</th>
                   <th>Created (UTC)</th>
-                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody id="history-tbody">
-                <tr><td colspan="9" class="empty-muted">No assessments recorded yet.</td></tr>
+                <tr><td colspan="8" class="empty-muted">No assessments recorded yet.</td></tr>
               </tbody>
             </table>
           </div>
@@ -685,11 +679,10 @@
         </div>
       </section>
 
-      <!-- VIEW 7: THREAT INTEL (VIRUSTOTAL) & AI SETTINGS -->
+      <!-- VIEW 7: THREAT INTEL (VIRUSTOTAL) -->
       <section id="view-intel" class="view-pane">
-        <div class="scan-workspace-grid">
-          <!-- VirusTotal Threat Detection -->
-          <div class="panel">
+        <!-- VirusTotal Threat Detection -->
+        <div class="panel">
             <div class="panel-head">
               <div>
                 <h2>VirusTotal Threat Detection</h2>
@@ -727,60 +720,6 @@
             <div id="vt-result-box" class="vt-result-box">
               <div class="empty-muted">Enter a hash, domain, URL, or public IP above to view live detection results.</div>
             </div>
-          </div>
-
-          <!-- Integrations Overview & AI Configuration -->
-          <div class="panel intel-config-panel">
-            <div class="panel-head">
-              <div>
-                <h2>AI Assistant &amp; Threat Intelligence</h2>
-                <p class="panel-subtitle">Automatic backend threat detection and AI guidance configuration.</p>
-              </div>
-              <span id="ollama-status-pill" class="pill pill-neutral">Checking AI Gateway...</span>
-            </div>
-
-            <div class="intel-status-grid">
-              <div class="intel-status-card">
-                <div class="intel-status-top">
-                  <span class="intel-status-kicker">Threat Feeds</span>
-                  <span id="vt-mode-pill" class="pill pill-accent">Automatic</span>
-                </div>
-                <div id="vt-engine-mode-title" class="intel-status-value">VirusTotal v3 &amp; Public Intel</div>
-                <p id="vt-engine-mode-desc" class="intel-status-desc">
-                  Runs automatically in the background using the configured server credentials.
-                </p>
-              </div>
-
-              <div class="intel-status-card">
-                <div class="intel-status-top">
-                  <span class="intel-status-kicker">Security Assistant</span>
-                  <span id="ai-provider-pill" class="pill pill-neutral">Gateway</span>
-                </div>
-                <div id="ai-active-model-title" class="intel-status-value">gpt-4o-mini</div>
-                <p id="ai-provider-desc" class="intel-status-desc">
-                  Powers the floating assistant with scan context and plain-English fix steps.
-                </p>
-              </div>
-            </div>
-
-            <form id="integrations-settings-form" class="intel-model-form" novalidate>
-              <div class="form-group">
-                <label for="ollama-model-select">AI Gateway Model</label>
-                <select id="ollama-model-select">
-                  <option value="gpt-4o-mini">gpt-4o-mini (Fast Cloud Guidance)</option>
-                  <option value="gpt-4o">gpt-4o (Deep Analysis)</option>
-                </select>
-                <small id="ollama-help-text" class="field-help">Select the default cloud model used for interactive assessment explanations.</small>
-              </div>
-
-              <div id="integrations-msg" class="hidden"></div>
-
-              <div class="btn-row wrap-row">
-                <button type="submit" class="btn btn-primary">Save Model Preference</button>
-                <button id="refresh-integrations-btn" type="button" class="btn btn-secondary">Refresh Status</button>
-              </div>
-            </form>
-          </div>
         </div>
       </section>
     </div>

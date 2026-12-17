@@ -1436,6 +1436,10 @@ select:focus {
   background: #F3F7FA;
 }
 
+.history-row-clickable {
+  cursor: pointer;
+}
+
 .matrix-summary {
   display: flex;
   gap: 8px;

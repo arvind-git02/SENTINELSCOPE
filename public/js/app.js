@@ -13,6 +13,7 @@ const state = {
   categoryFilter: "all",
   searchQuery: "",
   chatHistory: [],
+  selectedAiModel: "gpt-4o-mini",
 };
 
 const SEV_COLORS = {
@@ -75,8 +76,6 @@ const el = {
   customPortsGroup: document.getElementById("custom-ports-group"),
   customPortsInput: document.getElementById("custom-ports-input"),
   ownerInput: document.getElementById("owner-input"),
-  nmapCheckbox: document.getElementById("nmap-checkbox"),
-  nmapCheckboxLabel: document.getElementById("nmap-checkbox-label"),
   authConfirmCheckbox: document.getElementById("auth-confirm-checkbox"),
   formError: document.getElementById("form-error"),
   startScanBtn: document.getElementById("start-scan-btn"),
@@ -135,18 +134,6 @@ const el = {
   vtEnrichScanBtn: document.getElementById("vt-enrich-scan-btn"),
   vtError: document.getElementById("vt-error"),
   vtResultBox: document.getElementById("vt-result-box"),
-  ollamaStatusPill: document.getElementById("ollama-status-pill"),
-  vtModePill: document.getElementById("vt-mode-pill"),
-  vtEngineModeTitle: document.getElementById("vt-engine-mode-title"),
-  vtEngineModeDesc: document.getElementById("vt-engine-mode-desc"),
-  aiProviderPill: document.getElementById("ai-provider-pill"),
-  aiActiveModelTitle: document.getElementById("ai-active-model-title"),
-  aiProviderDesc: document.getElementById("ai-provider-desc"),
-  integrationsSettingsForm: document.getElementById("integrations-settings-form"),
-  ollamaModelSelect: document.getElementById("ollama-model-select"),
-  ollamaHelpText: document.getElementById("ollama-help-text"),
-  integrationsMsg: document.getElementById("integrations-msg"),
-  refreshIntegrationsBtn: document.getElementById("refresh-integrations-btn"),
   chatFab: document.getElementById("chat-fab"),
   chatDrawer: document.getElementById("chat-drawer"),
   chatCloseBtn: document.getElementById("chat-close-btn"),
@@ -286,76 +273,28 @@ async function loadIntegrationsStatus() {
     const st = await fetchJson("/api/integrations/status");
     const ai = st.ai || {};
     const vt = st.virustotal || {};
-
-    el.ollamaModelSelect.innerHTML = "";
     const modelList = [...(ai.models || ["gpt-4o-mini", "gpt-4o", "claude-3-5-sonnet-latest"])];
-    if (ai.selected_model && !modelList.includes(ai.selected_model)) {
-      modelList.unshift(ai.selected_model);
-    }
-
-    modelList.forEach((m) => {
-      const opt = createNode("option", "", m);
-      opt.value = m;
-      el.ollamaModelSelect.appendChild(opt);
-    });
-    if (ai.selected_model) {
-      el.ollamaModelSelect.value = ai.selected_model;
-    }
-
     const selectedModel = ai.selected_model || modelList[0];
+    state.selectedAiModel = selectedModel;
 
-    if (ai.available) {
-      el.ollamaStatusPill.textContent = "AI Gateway Ready";
-      el.ollamaStatusPill.className = "pill pill-success";
-      el.chatModelSub.textContent = `AI Gateway · ${selectedModel}`;
-      if (el.aiProviderPill) {
-        el.aiProviderPill.textContent = "Cloud Active";
-        el.aiProviderPill.className = "pill pill-success";
-      }
-      if (el.aiActiveModelTitle) el.aiActiveModelTitle.textContent = selectedModel;
-      if (el.aiProviderDesc) {
-        el.aiProviderDesc.textContent = "Netlify AI Gateway is connected for interactive scan guidance.";
-      }
-    } else {
-      el.ollamaStatusPill.textContent = "Built-in Guide Active";
-      el.ollamaStatusPill.className = "pill pill-accent";
-      el.chatModelSub.textContent = "Built-in Guide (Link Netlify AI Gateway for LLM)";
-      if (el.aiProviderPill) {
-        el.aiProviderPill.textContent = "Built-in";
-        el.aiProviderPill.className = "pill pill-accent";
-      }
-      if (el.aiActiveModelTitle) el.aiActiveModelTitle.textContent = selectedModel;
-      if (el.aiProviderDesc) {
-        el.aiProviderDesc.textContent = "Using built-in plain-English security guidance with active scan context.";
-      }
+    if (el.chatModelSub) {
+      el.chatModelSub.textContent = ai.available
+        ? `AI Gateway · ${selectedModel}`
+        : "Built-in Guide (Link Netlify AI Gateway for LLM)";
     }
 
-    if (vt.configured) {
-      el.vtStatusPill.textContent = "VirusTotal v3 Ready";
-      el.vtStatusPill.className = "pill pill-success";
-      if (el.vtModePill) {
-        el.vtModePill.textContent = "VirusTotal v3";
-        el.vtModePill.className = "pill pill-success";
-      }
-      if (el.vtEngineModeTitle) el.vtEngineModeTitle.textContent = "Automatic API Active";
-      if (el.vtEngineModeDesc) {
-        el.vtEngineModeDesc.textContent = "Preconfigured VirusTotal v3 integration scans URLs, domains, IPs, and hashes automatically.";
-      }
-    } else {
-      el.vtStatusPill.textContent = "Public Threat Feeds Ready";
-      el.vtStatusPill.className = "pill pill-accent";
-      if (el.vtModePill) {
-        el.vtModePill.textContent = "Public Feeds";
-        el.vtModePill.className = "pill pill-accent";
-      }
-      if (el.vtEngineModeTitle) el.vtEngineModeTitle.textContent = "Shodan, DoH & CIRCL";
-      if (el.vtEngineModeDesc) {
-        el.vtEngineModeDesc.textContent = "Public threat feeds active for domain, IP, hash, and live HTTP header analysis.";
+    if (el.vtStatusPill) {
+      if (vt.configured) {
+        el.vtStatusPill.textContent = "VirusTotal v3 Ready";
+        el.vtStatusPill.className = "pill pill-success";
+      } else {
+        el.vtStatusPill.textContent = "Public Threat Feeds Ready";
+        el.vtStatusPill.className = "pill pill-accent";
       }
     }
 
     const activeCount = (ai.available ? 1 : 0) + (vt.configured ? 1 : 0);
-    el.navBadgeIntel.textContent = activeCount ? `${activeCount}/2` : "Ready";
+    if (el.navBadgeIntel) el.navBadgeIntel.textContent = activeCount ? `${activeCount}/2` : "Ready";
   } catch (err) {
     console.error("Failed to load integrations status:", err);
   }
@@ -546,13 +485,6 @@ function updateSelectedNodeHints() {
   const agent = (state.agents || []).find((a) => a.agent_id === selectedId);
   if (agent) {
     renderTargetHintChips({ local_ip: agent.local_ip, local_cidr: agent.local_cidr });
-    if (el.nmapCheckbox) {
-      el.nmapCheckbox.disabled = !agent.nmap_available;
-      if (!agent.nmap_available) el.nmapCheckbox.checked = false;
-      el.nmapCheckboxLabel.textContent = agent.nmap_available
-        ? "Use Nmap integration on selected LAN Agent"
-        : "Use Nmap integration (install Nmap on LAN Agent PC to enable)";
-    }
   } else {
     renderTargetHintChips({});
   }
@@ -682,14 +614,15 @@ function renderHistoryTable(scans) {
   if (!scans.length) {
     const tr = createNode("tr");
     const td = createNode("td", "empty-muted", "No assessments recorded yet.");
-    td.colSpan = 9;
+    td.colSpan = 8;
     tr.appendChild(td);
     el.historyTbody.appendChild(tr);
     return;
   }
 
   scans.forEach((s) => {
-    const tr = createNode("tr");
+    const tr = createNode("tr", "history-row-clickable");
+    tr.title = "Click to open this assessment";
     const sum = s.summary || {};
     const ts = (s.created_at || "").replace("T", " ").slice(0, 19);
 
@@ -705,35 +638,10 @@ function renderHistoryTable(scans) {
     tr.appendChild(stTd);
 
     tr.appendChild(createNode("td", "mono", ts));
-
-    const actTd = createNode("td");
-    const btnWrap = createNode("div", "btn-row");
-    const loadBtn = createNode("button", "btn btn-secondary btn-sm", "Open");
-    loadBtn.type = "button";
-    loadBtn.addEventListener("click", async () => {
+    tr.addEventListener("click", async () => {
       await selectScan(s.scan_id);
       switchView("overview");
     });
-
-    const delBtn = createNode("button", "btn btn-outline btn-sm", "Delete");
-    delBtn.type = "button";
-    delBtn.addEventListener("click", async () => {
-      try {
-        await fetchJson(`/api/scans/${encodeURIComponent(s.scan_id)}`, { method: "DELETE" });
-        if (state.activeScanId === s.scan_id) {
-          state.activeScanId = null;
-          state.activeScan = null;
-        }
-        await loadHistory();
-      } catch (err) {
-        showFormError(err.message);
-      }
-    });
-
-    btnWrap.appendChild(loadBtn);
-    btnWrap.appendChild(delBtn);
-    actTd.appendChild(btnWrap);
-    tr.appendChild(actTd);
     el.historyTbody.appendChild(tr);
   });
 }
@@ -2130,7 +2038,7 @@ el.scanForm.addEventListener("submit", async (ev) => {
     profile: el.profileSelect.value,
     custom_ports: el.customPortsInput.value.trim(),
     authorized_owner: el.ownerInput.value.trim(),
-    use_nmap: el.nmapCheckbox.checked,
+    use_nmap: false,
     authorization_confirmed: el.authConfirmCheckbox.checked,
   };
 
@@ -2295,33 +2203,6 @@ if (el.vtEnrichScanBtn) {
   });
 }
 
-if (el.integrationsSettingsForm) {
-  el.integrationsSettingsForm.addEventListener("submit", async (ev) => {
-    ev.preventDefault();
-    el.integrationsMsg.className = "hidden";
-    const payload = {
-      ai_model: el.ollamaModelSelect.value,
-    };
-    try {
-      await fetchJson("/api/integrations/settings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      el.integrationsMsg.className = "success-box";
-      el.integrationsMsg.textContent = "AI model preference saved.";
-      await loadIntegrationsStatus();
-    } catch (err) {
-      el.integrationsMsg.className = "error-box";
-      el.integrationsMsg.textContent = err.message;
-    }
-  });
-}
-
-if (el.refreshIntegrationsBtn) {
-  el.refreshIntegrationsBtn.addEventListener("click", () => loadIntegrationsStatus());
-}
-
 function toggleChatDrawer(forceOpen) {
   const open = forceOpen !== undefined ? forceOpen : el.chatDrawer.classList.contains("hidden");
   el.chatDrawer.classList.toggle("hidden", !open);
@@ -2396,7 +2277,7 @@ if (el.chatForm) {
         message: msg,
         history: state.chatHistory.slice(-8),
         scan_id: !state.demoMode && el.chatUseContext.checked ? (state.activeScanId || "") : "",
-        model: el.ollamaModelSelect.value || "",
+        model: state.selectedAiModel || "",
       };
       const res = await fetchJson("/api/assistant/chat", {
         method: "POST",
