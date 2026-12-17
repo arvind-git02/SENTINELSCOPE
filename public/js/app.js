@@ -626,6 +626,7 @@ function renderHistoryTable(scans) {
     const ts = (s.created_at || "").replace("T", " ").slice(0, 19);
 
     tr.appendChild(createNode("td", "mono", s.target));
+    tr.appendChild(createNode("td", "mono", ts));
     tr.appendChild(createNode("td", "", s.profile));
     tr.appendChild(createNode("td", "", String(sum.devices_reachable ?? 0)));
     tr.appendChild(createNode("td", "", String(sum.findings_total ?? 0)));
@@ -634,8 +635,6 @@ function renderHistoryTable(scans) {
     const stTd = createNode("td");
     stTd.appendChild(createNode("span", `badge badge-${s.status}`, s.status));
     tr.appendChild(stTd);
-
-    tr.appendChild(createNode("td", "mono", ts));
     tr.addEventListener("click", async () => {
       await selectScan(s.scan_id);
       switchView("overview");
