@@ -57,7 +57,6 @@ const el = {
   kpiPosture: document.getElementById("kpi-posture"),
   severityDonut: document.getElementById("severity-donut"),
   severityLegend: document.getElementById("severity-legend"),
-  categoryBars: document.getElementById("category-bars"),
   priorityQueue: document.getElementById("priority-queue"),
   viewAllFindingsBtn: document.getElementById("view-all-findings-btn"),
   scanForm: document.getElementById("scan-form"),
@@ -695,8 +694,6 @@ function resetWorkspace() {
   el.kpiRiskScore.textContent = "0";
   el.kpiPosture.textContent = "Minimal Exposure";
   renderDonutChart({}, 0);
-  el.categoryBars.innerHTML = "";
-  el.categoryBars.appendChild(createNode("div", "empty-muted", "Run or select an assessment to visualize finding categories."));
   el.priorityQueue.innerHTML = "";
   el.priorityQueue.appendChild(createNode("div", "empty-muted", "No findings loaded yet."));
   el.topologyWrap.innerHTML = "";
@@ -809,7 +806,6 @@ function renderScan(scan) {
   el.kpiPosture.textContent = summary.posture_rating || "Minimal Exposure";
 
   renderDonutChart(counts, summary.findings_total || 0);
-  renderCategoryBars(scan.findings || []);
   renderPriorityQueue(scan.findings || []);
   populateCategorySelect(scan.findings || []);
   renderTopology(scan.devices || [], scan.target);
@@ -928,33 +924,6 @@ function renderDonutChart(counts, total) {
       switchSubtab("list");
     });
     el.severityLegend.appendChild(btn);
-  });
-}
-
-function renderCategoryBars(findings) {
-  el.categoryBars.innerHTML = "";
-  if (!findings.length) {
-    el.categoryBars.appendChild(createNode("div", "empty-muted", "No findings recorded for this assessment."));
-    return;
-  }
-  const map = {};
-  findings.forEach((f) => {
-    map[f.category] = (map[f.category] || 0) + 1;
-  });
-  const entries = Object.entries(map).sort((a, b) => b[1] - a[1]);
-  const maxVal = entries[0][1] || 1;
-  entries.slice(0, 6).forEach(([cat, cnt]) => {
-    const row = createNode("div", "cat-row");
-    const head = createNode("div", "cat-row-head");
-    head.appendChild(createNode("span", "", cat));
-    head.appendChild(createNode("strong", "mono", String(cnt)));
-    const track = createNode("div", "cat-track");
-    const fill = createNode("div", "cat-fill");
-    fill.style.width = `${(cnt / maxVal) * 100}%`;
-    track.appendChild(fill);
-    row.appendChild(head);
-    row.appendChild(track);
-    el.categoryBars.appendChild(row);
   });
 }
 
