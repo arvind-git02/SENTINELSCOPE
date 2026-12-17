@@ -353,6 +353,60 @@
             </div>
           </div>
         </div>
+
+        <!-- Enrolled LAN Agents -->
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Private LAN Scanning Agents (Outbound Tunnel-Free)</h2>
+            <button id="refresh-agents-btn" type="button" class="btn btn-secondary btn-sm">Refresh Agents</button>
+          </div>
+          <p class="scope-note">
+            Enroll a local LAN agent on your <strong>Windows, Linux, or macOS</strong> machine. The agent connects <strong>outbound</strong> over HTTPS to this cloud backend — no open router ports required.
+          </p>
+
+          <form id="agent-enroll-form" class="inline-form" novalidate>
+            <input id="agent-name-input" type="text" placeholder="Agent name (e.g. Home-Windows-PC, Ubuntu-Server, or Mac-Lab)" maxlength="60" required />
+            <button type="submit" class="btn btn-primary">Enroll LAN Agent</button>
+          </form>
+
+          <div id="agent-enroll-result" class="generated-code-box generated-code-stack hidden">
+            <div class="detail-panel-title">Run inside lan-agent/ on Windows, Linux, or macOS (Token shown once)</div>
+            <div class="agent-cmd-row">
+              <div>
+                <span class="cmd-os-label">Windows</span>
+                <code id="agent-cli-cmd" class="mono"></code>
+              </div>
+              <button id="copy-agent-cmd-btn" type="button" class="btn btn-secondary btn-sm">Copy</button>
+            </div>
+            <div class="agent-cmd-row">
+              <div>
+                <span class="cmd-os-label">Linux / macOS</span>
+                <code id="agent-cli-posix-cmd" class="mono"></code>
+              </div>
+              <button id="copy-agent-posix-btn" type="button" class="btn btn-secondary btn-sm">Copy</button>
+            </div>
+          </div>
+          <div id="agent-error" class="error-box hidden"></div>
+
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Status</th>
+                  <th>Agent Name / ID</th>
+                  <th>Host OS</th>
+                  <th>LAN Subnet</th>
+                  <th>Nmap</th>
+                  <th>Last Heartbeat</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="agents-tbody">
+                <tr><td colspan="7" class="empty-muted">No LAN agents enrolled yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
       </section>
 
       <!-- VIEW 3: DEVICES & TOPOLOGY -->

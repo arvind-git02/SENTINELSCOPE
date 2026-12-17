@@ -100,6 +100,16 @@ const el = {
   cpConfirmPw: document.getElementById("cp-confirm-pw"),
   cpMsg: document.getElementById("cp-msg"),
   lanUrlText: document.getElementById("lan-url-text"),
+  refreshAgentsBtn: document.getElementById("refresh-agents-btn"),
+  agentEnrollForm: document.getElementById("agent-enroll-form"),
+  agentNameInput: document.getElementById("agent-name-input"),
+  agentEnrollResult: document.getElementById("agent-enroll-result"),
+  agentCliCmd: document.getElementById("agent-cli-cmd"),
+  agentCliPosixCmd: document.getElementById("agent-cli-posix-cmd"),
+  copyAgentCmdBtn: document.getElementById("copy-agent-cmd-btn"),
+  copyAgentPosixBtn: document.getElementById("copy-agent-posix-btn"),
+  agentError: document.getElementById("agent-error"),
+  agentsTbody: document.getElementById("agents-tbody"),
   currentUserPill: document.getElementById("current-user-pill"),
   createUserForm: document.getElementById("create-user-form"),
   newUserName: document.getElementById("new-user-name"),
@@ -428,6 +438,7 @@ async function loadAgents() {
     if (primaryAgent?.local_cidr && el.presetSubnetTag) {
       el.presetSubnetTag.textContent = `${primaryAgent.local_cidr} · Quick`;
     }
+    renderAgentsTable(agents);
     populateScannerNodes(agents);
   } catch (err) {
     console.error("Failed to load agents:", err);
@@ -439,7 +450,7 @@ function populateScannerNodes(agents) {
   el.scannerNodeSelect.innerHTML = "";
 
   if (!agents.length) {
-    const emptyOpt = createNode("option", "", "No LAN agent online — connect agent.py on your LAN PC");
+    const emptyOpt = createNode("option", "", "No LAN agent enrolled — enroll one below in Scan & Console");
     emptyOpt.value = "";
     el.scannerNodeSelect.appendChild(emptyOpt);
   } else {
@@ -469,6 +480,53 @@ function updateSelectedNodeHints() {
   } else {
     renderTargetHintChips({});
   }
+}
+
+function renderAgentsTable(agents) {
+  if (!el.agentsTbody) return;
+  el.agentsTbody.innerHTML = "";
+  if (!agents.length) {
+    const tr = createNode("tr");
+    const td = createNode("td", "empty-muted", "No LAN agents enrolled yet.");
+    td.colSpan = 7;
+    tr.appendChild(td);
+    el.agentsTbody.appendChild(tr);
+    return;
+  }
+  agents.forEach((a) => {
+    const tr = createNode("tr");
+    const stTd = createNode("td");
+    stTd.appendChild(createNode("span", `badge ${a.online ? "badge-pass" : "badge-informational"}`, a.online ? "ONLINE" : "OFFLINE"));
+    tr.appendChild(stTd);
+
+    const nameTd = createNode("td");
+    nameTd.appendChild(createNode("strong", "", a.name));
+    nameTd.appendChild(createNode("div", "field-help mono", a.agent_id));
+    tr.appendChild(nameTd);
+
+    tr.appendChild(createNode("td", "", a.os_info || "Waiting for heartbeat..."));
+    tr.appendChild(createNode("td", "mono", a.local_cidr || a.local_ip || "—"));
+    tr.appendChild(createNode("td", "", a.nmap_available ? "Available" : "Python"));
+    tr.appendChild(createNode("td", "mono", a.last_seen_at ? a.last_seen_at.replace("T", " ").slice(0, 19) : "Never"));
+
+    const actTd = createNode("td");
+    const delBtn = createNode("button", "btn btn-outline btn-sm", "Revoke");
+    delBtn.type = "button";
+    delBtn.addEventListener("click", async () => {
+      try {
+        await fetchJson(`/api/agents/${encodeURIComponent(a.agent_id)}`, { method: "DELETE" });
+        await loadAgents();
+      } catch (err) {
+        if (el.agentError) {
+          el.agentError.textContent = err.message;
+          el.agentError.classList.remove("hidden");
+        }
+      }
+    });
+    actTd.appendChild(delBtn);
+    tr.appendChild(actTd);
+    el.agentsTbody.appendChild(tr);
+  });
 }
 
 async function loadUsers() {
@@ -1392,6 +1450,53 @@ if (el.changePwForm) {
 if (el.scannerNodeSelect) {
   el.scannerNodeSelect.addEventListener("change", () => updateSelectedNodeHints());
 }
+
+if (el.refreshAgentsBtn) {
+  el.refreshAgentsBtn.addEventListener("click", () => loadAgents());
+}
+
+if (el.agentEnrollForm) {
+  el.agentEnrollForm.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    el.agentError.classList.add("hidden");
+    el.agentEnrollResult.classList.add("hidden");
+    try {
+      const res = await fetchJson("/api/agents", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: el.agentNameInput.value.trim() }),
+      });
+      const ag = res.agent;
+      el.agentNameInput.value = "";
+      const baseArgs = `agent.py --server ${window.location.origin} --agent-id ${ag.agent_id} --token ${ag.token}`;
+      el.agentCliCmd.textContent = `python ${baseArgs}`;
+      if (el.agentCliPosixCmd) {
+        el.agentCliPosixCmd.textContent = `python3 ${baseArgs}`;
+      }
+      el.agentEnrollResult.classList.remove("hidden");
+      await loadAgents();
+    } catch (err) {
+      el.agentError.textContent = err.message;
+      el.agentError.classList.remove("hidden");
+    }
+  });
+}
+
+function wireCopyBtn(btn, sourceEl) {
+  if (!btn || !sourceEl) return;
+  btn.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(sourceEl.textContent || "");
+      btn.textContent = "Copied";
+      setTimeout(() => { btn.textContent = "Copy"; }, 1500);
+    } catch {
+      btn.textContent = "Select & Ctrl+C";
+    }
+  });
+}
+
+wireCopyBtn(el.copyAgentCmdBtn, el.agentCliCmd);
+wireCopyBtn(el.copyAgentPosixBtn, el.agentCliPosixCmd);
 
 if (el.createUserForm) {
   el.createUserForm.addEventListener("submit", async (ev) => {
