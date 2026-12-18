@@ -1,5 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <rect width="64" height="64" rx="14" fill="#111827"/>
-  <path d="M32 10L14 17v14.8c0 11.4 7.7 22 18 24.6 10.3-2.6 18-13.2 18-24.6V17L32 10z" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round"/>
-  <circle cx="32" cy="31" r="7" stroke="#2dd4bf" stroke-width="3.2"/>
+  <defs>
+    <linearGradient id="ss-bg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F766E"/>
+      <stop offset="55%" stop-color="#0D9488"/>
+      <stop offset="100%" stop-color="#1E1B4B"/>
+    </linearGradient>
+    <linearGradient id="ss-shield" x1="20" y1="12" x2="46" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#99F6E4"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#ss-bg)"/>
+  <circle cx="50" cy="14" r="1.4" fill="#A5F3FC" opacity="0.85"/>
+  <circle cx="14" cy="48" r="1.1" fill="#C4B5FD" opacity="0.75"/>
+  <path d="M32 10.5L15 17.2v13.9c0 10.8 7.2 20.6 17 23.4 9.8-2.8 17-12.6 17-23.4V17.2L32 10.5z" stroke="url(#ss-shield)" stroke-width="3" stroke-linejoin="round" fill="rgba(15, 23, 42, 0.28)"/>
+  <circle cx="32" cy="31.5" r="8.2" stroke="#5EEAD4" stroke-width="2.4" stroke-dasharray="18 5"/>
+  <circle cx="32" cy="31.5" r="3" fill="#FFFFFF"/>
+  <line x1="32" y1="20.5" x2="32" y2="25" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round"/>
+  <line x1="32" y1="38" x2="32" y2="42.5" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round"/>
+  <line x1="21" y1="31.5" x2="25.5" y2="31.5" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round"/>
+  <line x1="38.5" y1="31.5" x2="43" y2="31.5" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round"/>
 </svg>

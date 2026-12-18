@@ -858,7 +858,7 @@ function renderDonutChart(counts, total) {
   const circ = 2 * Math.PI * r;
 
   el.severityDonut.appendChild(
-    svgNode("circle", { cx, cy, r, fill: "none", stroke: "#e5e7eb", "stroke-width": 20 })
+    svgNode("circle", { cx, cy, r, fill: "none", stroke: "var(--border)", "stroke-width": 20 })
   );
 
   let offset = 0;
@@ -890,7 +890,7 @@ function renderDonutChart(counts, total) {
     x: cx,
     y: cy + 5,
     "text-anchor": "middle",
-    fill: "#111827",
+    fill: "var(--text)",
     "font-size": "24",
     "font-weight": "700",
   });
@@ -899,7 +899,7 @@ function renderDonutChart(counts, total) {
     x: cx,
     y: cy + 22,
     "text-anchor": "middle",
-    fill: "#6b7280",
+    fill: "var(--text-muted)",
     "font-size": "10",
   });
   centerLbl.textContent = "FINDINGS";
@@ -1006,7 +1006,7 @@ function renderTopology(devices, targetLabel) {
         y1: cy,
         x2: x - 62,
         y2: y,
-        stroke: "#cbd5e1",
+        stroke: "var(--border-strong)",
         "stroke-width": 2,
       })
     );
@@ -1019,7 +1019,7 @@ function renderTopology(devices, targetLabel) {
         width: 174,
         height: 44,
         rx: 9,
-        fill: "#ffffff",
+        fill: "var(--surface)",
         stroke: postureColor,
         "stroke-width": 2,
       })
@@ -1028,7 +1028,7 @@ function renderTopology(devices, targetLabel) {
     const ipTxt = svgNode("text", {
       x: x - 50,
       y: y - 3,
-      fill: "#111827",
+      fill: "var(--text)",
       "font-size": 12,
       "font-weight": "700",
       "font-family": "Consolas, monospace",
@@ -1038,7 +1038,7 @@ function renderTopology(devices, targetLabel) {
     const subTxt = svgNode("text", {
       x: x - 50,
       y: y + 13,
-      fill: "#4b5563",
+      fill: "var(--text-muted)",
       "font-size": 10.5,
     });
     const labelName = dev.hostname || dev.vendor || dev.os_guess || "Host";
@@ -1059,8 +1059,8 @@ function renderTopology(devices, targetLabel) {
       cx,
       cy,
       r: 44,
-      fill: "#ffffff",
-      stroke: "#0f766e",
+      fill: "var(--surface)",
+      stroke: "var(--accent)",
       "stroke-width": 2.5,
     })
   );
@@ -1068,7 +1068,7 @@ function renderTopology(devices, targetLabel) {
     x: cx,
     y: cy - 3,
     "text-anchor": "middle",
-    fill: "#111827",
+    fill: "var(--text)",
     "font-size": 11,
     "font-weight": "700",
   });
@@ -1077,7 +1077,7 @@ function renderTopology(devices, targetLabel) {
     x: cx,
     y: cy + 12,
     "text-anchor": "middle",
-    fill: "#4b5563",
+    fill: "var(--text-muted)",
     "font-size": 9.5,
   });
   hubSub.textContent = `${devices.length} Host(s)`;
